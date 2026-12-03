@@ -1,0 +1,1720 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kalkulator IPS &amp; Perkiraan IPK</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-app-compat.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-auth-compat.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-firestore-compat.js"></script>
+  <style>
+    body {
+      font-family: 'Inter', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen antialiased">
+  <!-- Header -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-sm">
+          <i data-lucide="graduation-cap" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <h1 class="text-lg sm:text-xl font-bold text-slate-900 leading-tight">Kalkulator IPS &amp; Perkiraan IPK</h1>
+          <p class="text-xs text-slate-500">Hitung IPS tiap semester dan pantau proyeksi IPK kumulatif Anda</p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <div class="flex items-center gap-1.5 bg-slate-100 rounded-lg px-2.5 py-1.5 border border-slate-200">
+          <label for="scaleSelect" class="text-xs font-medium text-slate-600">Skala:</label>
+          <select id="scaleSelect" class="bg-transparent text-xs font-semibold text-slate-800 focus:outline-none cursor-pointer">
+            <option value="ab">Standar (A, AB, B, BC, C, D, E)</option>
+            <option value="plusminus">Plus/Minus (A, A-, B+, B, B-, ...)</option>
+          </select>
+        </div>
+        <button id="btnCloudSync" type="button" title="Pengaturan sinkronisasi cloud otomatis" class="inline-flex items-center gap-1.5 px-2.5 py-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 text-slate-700 text-xs sm:text-sm font-medium transition cursor-pointer">
+          <span id="cloudStatusDot" class="w-2 h-2 rounded-full bg-slate-400"></span>
+          <i data-lucide="cloud" class="w-4 h-4 text-indigo-600"></i>
+          <span id="cloudStatusLabel">Cloud: Lokal</span>
+        </button>
+        <button id="btnExportJson" type="button" title="Unduh backup data (.json)" class="inline-flex items-center gap-1.5 px-2.5 py-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 text-slate-700 text-xs sm:text-sm font-medium transition cursor-pointer">
+          <i data-lucide="download" class="w-4 h-4 text-slate-600"></i>
+          <span class="hidden md:inline">Ekspor</span>
+        </button>
+        <button id="btnImportJson" type="button" title="Muat backup data (.json)" class="inline-flex items-center gap-1.5 px-2.5 py-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 text-slate-700 text-xs sm:text-sm font-medium transition cursor-pointer">
+          <i data-lucide="upload" class="w-4 h-4 text-slate-600"></i>
+          <span class="hidden md:inline">Impor</span>
+        </button>
+        <input id="importJsonInput" type="file" accept=".json,application/json" class="hidden" />
+        <button id="btnShowIndex" type="button" title="Lihat tabel indeks nilai" class="inline-flex items-center gap-1.5 px-2.5 py-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 text-slate-700 text-xs sm:text-sm font-medium transition cursor-pointer">
+          <i data-lucide="list-checks" class="w-4 h-4 text-indigo-600"></i>
+          <span>Indeks Nilai</span>
+        </button>
+        <button id="btnAddSemesterTop" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-medium transition shadow-sm cursor-pointer">
+          <i data-lucide="plus" class="w-4 h-4"></i>
+          <span>Tambah Semester</span>
+        </button>
+        <button id="btnResetSample" type="button" title="Muat ulang data contoh" class="inline-flex items-center gap-1.5 px-2.5 py-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 text-slate-700 text-xs sm:text-sm font-medium transition cursor-pointer">
+          <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+          <span class="hidden sm:inline">Contoh</span>
+        </button>
+        <button id="btnClearAll" type="button" title="Kosongkan semua data" class="inline-flex items-center gap-1.5 px-2.5 py-2 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs sm:text-sm font-medium transition cursor-pointer">
+          <i data-lucide="trash-2" class="w-4 h-4"></i>
+          <span class="hidden sm:inline">Kosongkan</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-6xl mx-auto px-4 sm:px-6 py-6 space-y-6">
+    <!-- Summary Cards -->
+    <section aria-label="Ringkasan Akademik" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <!-- Perkiraan IPK -->
+      <div class="bg-gradient-to-br from-indigo-600 to-indigo-700 text-white rounded-2xl p-5 shadow-md flex flex-col justify-between">
+        <div class="flex items-start justify-between gap-2">
+          <div>
+            <p class="text-xs font-medium uppercase tracking-wider text-indigo-100">Perkiraan IPK</p>
+            <p id="summaryIpk" class="text-4xl font-extrabold mt-1 tabular-nums">0.00</p>
+          </div>
+          <span id="summaryPredikat" class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-white/20 text-white backdrop-blur-sm">
+            Belum ada data
+          </span>
+        </div>
+        <div class="mt-4 pt-3 border-t border-white/15 flex items-center justify-between text-xs text-indigo-100">
+          <span>Dari skala 4.00</span>
+          <span id="summaryAvgIps" class="font-medium tabular-nums">Rata-rata IPS: 0.00</span>
+        </div>
+      </div>
+
+      <!-- Total SKS -->
+      <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex flex-col justify-between">
+        <div class="flex items-start justify-between gap-2">
+          <div>
+            <p class="text-xs font-medium uppercase tracking-wider text-slate-500">Total SKS</p>
+            <div class="flex items-baseline gap-1.5 mt-1">
+              <p id="summarySks" class="text-3xl font-bold text-slate-900 tabular-nums">0</p>
+              <span class="text-xs text-slate-500">/ <input id="targetTotalSks" type="number" min="1" max="300" value="144" aria-label="Target SKS Lulus" class="w-12 text-xs font-semibold text-slate-700 bg-slate-100 rounded px-1 py-0.5 text-center focus:outline-none focus:ring-1 focus:ring-indigo-500" /> SKS</span>
+            </div>
+          </div>
+          <div class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+            <i data-lucide="book-open" class="w-4 h-4"></i>
+          </div>
+        </div>
+        <div class="mt-4">
+          <div class="flex items-center justify-between text-xs text-slate-500 mb-1">
+            <span>Progres Kelulusan</span>
+            <span id="summarySksPct" class="font-semibold text-slate-700 tabular-nums">0%</span>
+          </div>
+          <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+            <div id="summarySksBar" class="h-full bg-emerald-500 rounded-full transition-all duration-300" style="width: 0%"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Total Mutu -->
+      <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex flex-col justify-between">
+        <div class="flex items-start justify-between gap-2">
+          <div>
+            <p class="text-xs font-medium uppercase tracking-wider text-slate-500">Total Poin Mutu</p>
+            <p id="summaryMutu" class="text-3xl font-bold text-slate-900 mt-1 tabular-nums">0.00</p>
+          </div>
+          <div class="w-9 h-9 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
+            <i data-lucide="award" class="w-4 h-4"></i>
+          </div>
+        </div>
+        <p class="mt-4 text-xs text-slate-500">
+          Jumlah kumulatif <span class="font-medium text-slate-700">SKS &times; Bobot Nilai</span> seluruh semester.
+        </p>
+      </div>
+
+      <!-- Kalkulator Target IPK -->
+      <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex flex-col justify-between">
+        <div class="flex items-center justify-between gap-2 mb-2">
+          <p class="text-xs font-medium uppercase tracking-wider text-slate-500">Simulasi Target IPK</p>
+          <i data-lucide="target" class="w-4 h-4 text-indigo-600"></i>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label for="targetIpkInput" class="block text-[11px] text-slate-500 mb-0.5">Target IPK</label>
+            <input id="targetIpkInput" type="number" step="0.01" min="0" max="4" value="3.50" class="w-full px-2.5 py-1.5 text-sm font-semibold rounded-lg border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 tabular-nums" />
+          </div>
+          <div>
+            <label for="remainingSksInput" class="block text-[11px] text-slate-500 mb-0.5">Sisa SKS</label>
+            <input id="remainingSksInput" type="number" step="1" min="1" max="200" value="24" class="w-full px-2.5 py-1.5 text-sm font-semibold rounded-lg border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 tabular-nums" />
+          </div>
+        </div>
+        <div id="targetResultBox" class="mt-3 px-2.5 py-1.5 rounded-lg bg-indigo-50 text-indigo-800 text-xs font-medium">
+          Butuh IPS rata-rata: <strong class="tabular-nums">0.00</strong>
+        </div>
+      </div>
+    </section>
+
+    <!-- Chart & Quick Info -->
+    <section class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div class="lg:col-span-2 bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">Grafik Perkembangan IPS &amp; IPK</h2>
+            <p class="text-xs text-slate-500">Perbandingan IPS tiap semester dengan tren IPK kumulatif</p>
+          </div>
+          <div class="flex items-center gap-4 text-xs">
+            <span class="inline-flex items-center gap-1.5 text-slate-600">
+              <span class="w-2.5 h-2.5 rounded-full bg-indigo-600"></span> IPS Semester
+            </span>
+            <span class="inline-flex items-center gap-1.5 text-slate-600">
+              <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span> IPK Kumulatif
+            </span>
+          </div>
+        </div>
+        <div class="relative h-64 w-full">
+          <canvas id="gpaChart"></canvas>
+        </div>
+      </div>
+
+      <!-- Ringkasan Per Semester -->
+      <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex flex-col">
+        <div class="flex items-center justify-between mb-3">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">Rekap Tiap Semester</h2>
+            <p class="text-xs text-slate-500">Klik semester untuk melompat ke daftar</p>
+          </div>
+          <span id="semesterCountBadge" class="text-xs font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700">0 Sem</span>
+        </div>
+        <div id="semesterOverviewList" class="space-y-2 overflow-y-auto max-h-60 pr-1 flex-1">
+          <!-- Diisi oleh JS -->
+        </div>
+      </div>
+    </section>
+
+    <!-- Tabel Indeks Nilai -->
+    <section id="gradeIndexSection" aria-label="Indeks Nilai" class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <div>
+          <h2 class="text-base font-bold text-slate-900">Indeks &amp; Rentang Nilai</h2>
+          <p class="text-xs text-slate-500">Acuan konversi nilai angka, nilai huruf, bobot numerik, dan sebutan</p>
+        </div>
+        <span id="indexScaleBadge" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700">Skala Standar</span>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse text-sm">
+          <thead>
+            <tr class="border-b border-slate-200 text-xs font-semibold uppercase tracking-wider text-slate-500">
+              <th class="py-2.5 pr-4">Nilai Huruf</th>
+              <th class="py-2.5 px-4">Bobot Numerik</th>
+              <th class="py-2.5 px-4">Rentang Nilai Angka</th>
+              <th class="py-2.5 pl-4">Sebutan</th>
+            </tr>
+          </thead>
+          <tbody id="gradeIndexTableBody" class="divide-y divide-slate-100">
+            <!-- Diisi oleh JS -->
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Daftar Semester & Mata Kuliah -->
+    <section aria-label="Daftar Semester" class="space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-lg font-bold text-slate-900">Detail Mata Kuliah per Semester</h2>
+          <p class="text-xs text-slate-500">Ubah SKS atau nilai huruf pada semester mana pun untuk melihat perubahan IPS dan perkiraan IPK secara langsung.</p>
+        </div>
+        <button id="btnAddSemesterBottom" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white hover:bg-slate-100 border border-slate-200 text-slate-800 text-sm font-semibold shadow-sm transition cursor-pointer">
+          <i data-lucide="plus-circle" class="w-4 h-4 text-indigo-600"></i>
+          <span>Tambah Semester Baru</span>
+        </button>
+      </div>
+
+      <div id="semestersContainer" class="space-y-5">
+        <!-- Diisi oleh JS -->
+      </div>
+    </section>
+  </main>
+
+  <!-- Modal Konfirmasi In-Page -->
+  <div id="confirmModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-xl border border-slate-200">
+      <div class="flex items-start gap-3">
+        <div class="w-10 h-10 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center shrink-0">
+          <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <h3 id="confirmTitle" class="text-base font-bold text-slate-900">Konfirmasi</h3>
+          <p id="confirmMessage" class="text-sm text-slate-600 mt-1">Apakah Anda yakin?</p>
+        </div>
+      </div>
+      <div class="mt-5 flex items-center justify-end gap-2">
+        <button id="confirmCancelBtn" type="button" class="px-3.5 py-2 rounded-lg border border-slate-200 text-sm font-medium text-slate-700 hover:bg-slate-100 transition cursor-pointer">
+          Batal
+        </button>
+        <button id="confirmOkBtn" type="button" class="px-3.5 py-2 rounded-lg bg-rose-600 hover:bg-rose-700 text-sm font-medium text-white transition cursor-pointer">
+          Ya, Lanjutkan
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Sinkronisasi Cloud (Firebase) -->
+  <div id="cloudModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-5 sm:p-6 shadow-xl border border-slate-200 max-h-[90vh] overflow-y-auto space-y-4">
+      <div class="flex items-start justify-between gap-3">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
+            <i data-lucide="cloud" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h3 class="text-base font-bold text-slate-900">Sinkronisasi Cloud Otomatis</h3>
+            <p class="text-xs text-slate-500">Hubungkan ke Firebase agar progres IPK tersinkron otomatis di HP &amp; laptop</p>
+          </div>
+        </div>
+        <button id="cloudModalCloseBtn" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <!-- Status Akun Saat Ini -->
+      <div id="cloudAccountBox" class="rounded-xl border border-slate-200 bg-slate-50 p-3.5 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <p id="cloudAccountStatus" class="text-xs font-bold text-slate-800">Belum terhubung ke Cloud</p>
+          <p id="cloudAccountSub" class="text-[11px] text-slate-500 mt-0.5">Data saat ini hanya tersimpan di browser perangkat ini.</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="btnGoogleSignIn" type="button" class="hidden inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition cursor-pointer">
+            <i data-lucide="log-in" class="w-3.5 h-3.5"></i>
+            <span>Masuk dengan Google</span>
+          </button>
+          <button id="btnGoogleSignOut" type="button" class="hidden inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 text-slate-700 text-xs font-semibold transition cursor-pointer">
+            <span>Keluar</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Form Konfigurasi Firebase -->
+      <div class="space-y-2">
+        <label for="firebaseConfigInput" class="block text-xs font-semibold text-slate-700">Konfigurasi Firebase (`firebaseConfig` JSON)</label>
+        <textarea id="firebaseConfigInput" rows="5" placeholder='{"apiKey": "...", "authDomain": "...", "projectId": "...", "appId": "..."}' class="w-full px-3 py-2 text-xs font-mono rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+        <p id="cloudErrorMsg" class="hidden text-xs text-rose-600 font-medium"></p>
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+          <button id="btnClearFirebaseConfig" type="button" class="px-3 py-1.5 rounded-lg border border-rose-200 text-rose-700 hover:bg-rose-50 text-xs font-semibold transition cursor-pointer">
+            Putuskan Cloud
+          </button>
+          <button id="btnSaveFirebaseConfig" type="button" class="px-3.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition cursor-pointer">
+            Simpan &amp; Hubungkan
+          </button>
+        </div>
+      </div>
+
+      <!-- Panduan Ringkas -->
+      <div class="rounded-xl bg-indigo-50/70 border border-indigo-100 p-3.5 text-xs text-indigo-900 space-y-1.5">
+        <p class="font-bold">Cara mengaktifkan sinkronisasi gratis (sekali saja):</p>
+        <ol class="list-decimal list-inside space-y-1 text-[11px] text-indigo-800">
+          <li>Buka <strong>Firebase Console</strong>, buat project baru, lalu aktifkan <strong>Authentication (Google)</strong> dan <strong>Firestore Database</strong>.</li>
+          <li>Tambahkan Web App di Project Settings dan salin objek <code>firebaseConfig</code> (format JSON) ke kotak di atas.</li>
+          <li>Unggah file HTML ini ke hosting statis gratis (seperti Netlify Drop, Vercel, atau GitHub Pages) lalu buka URL-nya di HP dan laptop.</li>
+        </ol>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-900 text-white text-sm font-medium shadow-lg">
+    <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400"></i>
+    <span id="toastText">Tersimpan</span>
+  </div>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = 'kalkulator_ips_ipk_v1';
+      const FIREBASE_CFG_KEY = 'kalkulator_ips_ipk_firebase_cfg_v1';
+
+      const GRADE_SCALES = {
+        ab: [
+          { label: 'A', value: 4.0, min: 86, max: 100, range: '86 – 100', sebutan: 'Istimewa' },
+          { label: 'AB', value: 3.5, min: 76, max: 85, range: '76 – 85', sebutan: 'Baik Sekali' },
+          { label: 'B', value: 3.0, min: 66, max: 75, range: '66 – 75', sebutan: 'Baik' },
+          { label: 'BC', value: 2.5, min: 61, max: 65, range: '61 – 65', sebutan: 'Cukup Baik' },
+          { label: 'C', value: 2.0, min: 56, max: 60, range: '56 – 60', sebutan: 'Cukup' },
+          { label: 'D', value: 1.0, min: 41, max: 55, range: '41 – 55', sebutan: 'Kurang' },
+          { label: 'E', value: 0.0, min: 0, max: 40, range: '0 – 40', sebutan: 'Kurang Sekali' }
+        ],
+        plusminus: [
+          { label: 'A', value: 4.0, min: 85, max: 100, range: '85 – 100', sebutan: 'Istimewa' },
+          { label: 'A-', value: 3.7, min: 80, max: 84, range: '80 – 84', sebutan: 'Sangat Baik' },
+          { label: 'B+', value: 3.3, min: 75, max: 79, range: '75 – 79', sebutan: 'Baik Sekali' },
+          { label: 'B', value: 3.0, min: 70, max: 74, range: '70 – 74', sebutan: 'Baik' },
+          { label: 'B-', value: 2.7, min: 65, max: 69, range: '65 – 69', sebutan: 'Cukup Baik' },
+          { label: 'C+', value: 2.3, min: 60, max: 64, range: '60 – 64', sebutan: 'Lebih dari Cukup' },
+          { label: 'C', value: 2.0, min: 55, max: 59, range: '55 – 59', sebutan: 'Cukup' },
+          { label: 'D', value: 1.0, min: 40, max: 54, range: '40 – 54', sebutan: 'Kurang' },
+          { label: 'E', value: 0.0, min: 0, max: 39, range: '0 – 39', sebutan: 'Kurang Sekali' }
+        ]
+      };
+
+      function createId() {
+        return 'id_' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+      }
+
+      function getSampleState() {
+        return {
+          scale: 'ab',
+          targetTotalSks: 144,
+          targetIpk: 3.50,
+          remainingSks: 24,
+          semesters: [
+            {
+              id: createId(),
+              name: 'Semester 1',
+              isSimulation: false,
+              courses: [
+                { id: createId(), name: 'Kalkulus I', sks: 3, grade: 'A' },
+                { id: createId(), name: 'Algoritma & Pemrograman', sks: 4, grade: 'AB' },
+                { id: createId(), name: 'Bahasa Inggris Akademik', sks: 2, grade: 'A' },
+                { id: createId(), name: 'Pengantar Teknologi Informasi', sks: 3, grade: 'B' }
+              ]
+            },
+            {
+              id: createId(),
+              name: 'Semester 2',
+              isSimulation: false,
+              courses: [
+                { id: createId(), name: 'Struktur Data', sks: 4, grade: 'A' },
+                { id: createId(), name: 'Aljabar Linear', sks: 3, grade: 'B' },
+                { id: createId(), name: 'Sistem Basis Data', sks: 3, grade: 'AB' },
+                { id: createId(), name: 'Statistika Dasar', sks: 3, grade: 'AB' }
+              ]
+            },
+            {
+              id: createId(),
+              name: 'Semester 3 (Rencana)',
+              isSimulation: true,
+              courses: [
+                {
+                  id: createId(),
+                  name: 'Pemrograman Web',
+                  sks: 3,
+                  score: 86.5,
+                  grade: 'A',
+                  showComponents: true,
+                  components: {
+                    tugas: {
+                      weight: 10,
+                      items: [
+                        { id: createId(), name: 'Tugas 1', score: 90 },
+                        { id: createId(), name: 'Tugas 2', score: 86 }
+                      ]
+                    },
+                    quiz: {
+                      items: [
+                        { id: createId(), name: 'Quiz 1', score: 85, weight: 10 },
+                        { id: createId(), name: 'Quiz 2', score: 91, weight: 10 }
+                      ]
+                    },
+                    ets: { score: 84, weight: 35 },
+                    eas: { score: 88, weight: 35 }
+                  }
+                },
+                { id: createId(), name: 'Jaringan Komputer', sks: 3, grade: 'AB' },
+                { id: createId(), name: 'Kecerdasan Buatan', sks: 3, grade: 'B' }
+              ]
+            }
+          ]
+        };
+      }
+
+      let state = loadState();
+      let gpaChartInstance = null;
+      let pendingConfirmAction = null;
+      let toastTimer = null;
+
+      let fbApp = null;
+      let fbAuth = null;
+      let fbDb = null;
+      let currentUser = null;
+      let unsubscribeSnapshot = null;
+      let syncDebounceTimer = null;
+      let isApplyingRemote = false;
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && Array.isArray(parsed.semesters)) {
+              return parsed;
+            }
+          }
+        } catch (e) {
+          // Abaikan error penyimpanan
+        }
+        return getSampleState();
+      }
+
+      function updateCloudUi(mode, subText) {
+        const dot = document.getElementById('cloudStatusDot');
+        const label = document.getElementById('cloudStatusLabel');
+        const accStatus = document.getElementById('cloudAccountStatus');
+        const accSub = document.getElementById('cloudAccountSub');
+        const btnIn = document.getElementById('btnGoogleSignIn');
+        const btnOut = document.getElementById('btnGoogleSignOut');
+
+        if (mode === 'synced') {
+          dot.className = 'w-2 h-2 rounded-full bg-emerald-500';
+          label.textContent = 'Cloud: Tersinkron';
+          accStatus.textContent = 'Tersinkron sebagai ' + (currentUser ? (currentUser.email || currentUser.displayName || 'Pengguna Google') : '');
+          accSub.textContent = subText || 'Perubahan otomatis tersimpan ke cloud dan sinkron antar-perangkat.';
+          btnIn.classList.add('hidden');
+          btnOut.classList.remove('hidden');
+        } else if (mode === 'syncing') {
+          dot.className = 'w-2 h-2 rounded-full bg-amber-400 animate-pulse';
+          label.textContent = 'Menyinkronkan...';
+        } else if (mode === 'ready') {
+          dot.className = 'w-2 h-2 rounded-full bg-indigo-500';
+          label.textContent = 'Cloud: Siap Login';
+          accStatus.textContent = 'Firebase terhubung, silakan masuk';
+          accSub.textContent = subText || 'Klik Masuk dengan Google untuk mulai sinkronisasi otomatis.';
+          btnIn.classList.remove('hidden');
+          btnOut.classList.add('hidden');
+        } else if (mode === 'error') {
+          dot.className = 'w-2 h-2 rounded-full bg-rose-500';
+          label.textContent = 'Cloud: Gagal';
+          accStatus.textContent = 'Koneksi Cloud bermasalah';
+          accSub.textContent = subText || 'Periksa konfigurasi Firebase atau izin Firestore.';
+        } else {
+          dot.className = 'w-2 h-2 rounded-full bg-slate-400';
+          label.textContent = 'Cloud: Lokal';
+          accStatus.textContent = 'Belum terhubung ke Cloud';
+          accSub.textContent = subText || 'Data saat ini hanya tersimpan di browser perangkat ini.';
+          btnIn.classList.add('hidden');
+          btnOut.classList.add('hidden');
+        }
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (e) {
+          // Abaikan error penyimpanan
+        }
+        if (!isApplyingRemote && fbDb && currentUser) {
+          if (syncDebounceTimer) clearTimeout(syncDebounceTimer);
+          updateCloudUi('syncing');
+          syncDebounceTimer = setTimeout(async () => {
+            try {
+              await fbDb.collection('ipk_users').doc(currentUser.uid).set({
+                payload: JSON.stringify(state),
+                updatedAt: window.firebase.firestore.FieldValue.serverTimestamp()
+              }, { merge: true });
+              updateCloudUi('synced', 'Terakhir disinkronkan: ' + new Date().toLocaleTimeString('id-ID'));
+            } catch (err) {
+              updateCloudUi('error', err && err.message ? err.message : 'Gagal menulis ke Firestore');
+            }
+          }, 500);
+        }
+      }
+
+      function showToast(msg) {
+        const toast = document.getElementById('toast');
+        const toastText = document.getElementById('toastText');
+        toastText.textContent = msg;
+        toast.classList.remove('hidden');
+        toast.classList.add('flex');
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          toast.classList.add('hidden');
+          toast.classList.remove('flex');
+        }, 2200);
+      }
+
+      function openConfirmModal(title, message, onConfirm) {
+        document.getElementById('confirmTitle').textContent = title;
+        document.getElementById('confirmMessage').textContent = message;
+        pendingConfirmAction = onConfirm;
+        const modal = document.getElementById('confirmModal');
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      }
+
+      function closeConfirmModal() {
+        pendingConfirmAction = null;
+        const modal = document.getElementById('confirmModal');
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+
+      function getGradeWeight(gradeLabel) {
+        const scaleList = GRADE_SCALES[state.scale] || GRADE_SCALES.ab;
+        const found = scaleList.find(g => g.label === gradeLabel);
+        if (found) return found.value;
+        // Fallback jika user berganti skala dari AB ke Plus/Minus atau sebaliknya
+        const allScales = [...GRADE_SCALES.ab, ...GRADE_SCALES.plusminus];
+        const fallback = allScales.find(g => g.label === gradeLabel);
+        return fallback ? fallback.value : 0;
+      }
+
+      function getPredikat(ipk, totalSks) {
+        if (totalSks <= 0) return 'Belum ada data';
+        if (ipk >= 3.51) return 'Dengan Pujian (Cum Laude)';
+        if (ipk >= 3.01) return 'Sangat Memuaskan';
+        if (ipk >= 2.76) return 'Memuaskan';
+        if (ipk >= 2.00) return 'Cukup';
+        return 'Perlu Perbaikan';
+      }
+
+      function computeMetrics() {
+        let cumulativeSks = 0;
+        let cumulativeMutu = 0;
+        let activeSemestersCount = 0;
+        let sumIps = 0;
+
+        const semesterStats = state.semesters.map((sem) => {
+          let semSks = 0;
+          let semMutu = 0;
+          sem.courses.forEach((c) => {
+            const sks = Math.max(0, Number(c.sks) || 0);
+            const weight = getGradeWeight(c.grade);
+            semSks += sks;
+            semMutu += sks * weight;
+          });
+          const ips = semSks > 0 ? semMutu / semSks : 0;
+          cumulativeSks += semSks;
+          cumulativeMutu += semMutu;
+          const ipkUntilHere = cumulativeSks > 0 ? cumulativeMutu / cumulativeSks : 0;
+
+          if (semSks > 0) {
+            activeSemestersCount += 1;
+            sumIps += ips;
+          }
+
+          return {
+            id: sem.id,
+            name: sem.name,
+            isSimulation: Boolean(sem.isSimulation),
+            sks: semSks,
+            mutu: semMutu,
+            ips,
+            ipkUntilHere,
+            courseCount: sem.courses.length
+          };
+        });
+
+        const totalIpk = cumulativeSks > 0 ? cumulativeMutu / cumulativeSks : 0;
+        const avgIps = activeSemestersCount > 0 ? sumIps / activeSemestersCount : 0;
+
+        return {
+          cumulativeSks,
+          cumulativeMutu,
+          totalIpk,
+          avgIps,
+          semesterStats
+        };
+      }
+
+      function renderSummary(metrics) {
+        document.getElementById('summaryIpk').textContent = metrics.totalIpk.toFixed(2);
+        document.getElementById('summaryPredikat').textContent = getPredikat(metrics.totalIpk, metrics.cumulativeSks);
+        document.getElementById('summaryAvgIps').textContent = 'Rata-rata IPS: ' + metrics.avgIps.toFixed(2);
+
+        document.getElementById('summarySks').textContent = metrics.cumulativeSks;
+        const targetTotalSks = Math.max(1, Number(state.targetTotalSks) || 144);
+        const pct = Math.min(100, Math.round((metrics.cumulativeSks / targetTotalSks) * 100));
+        document.getElementById('summarySksPct').textContent = pct + '%';
+        document.getElementById('summarySksBar').style.width = pct + '%';
+
+        document.getElementById('summaryMutu').textContent = metrics.cumulativeMutu.toFixed(2);
+
+        // Target IPK Calculation
+        const targetIpk = Math.min(4, Math.max(0, Number(state.targetIpk) || 0));
+        const remSks = Math.max(1, Number(state.remainingSks) || 1);
+        const neededTotalMutu = targetIpk * (metrics.cumulativeSks + remSks);
+        const neededRemMutu = neededTotalMutu - metrics.cumulativeMutu;
+        const neededIps = neededRemMutu / remSks;
+
+        const targetBox = document.getElementById('targetResultBox');
+        if (neededIps <= 0) {
+          targetBox.className = 'mt-3 px-2.5 py-1.5 rounded-lg bg-emerald-50 text-emerald-800 text-xs font-medium';
+          targetBox.innerHTML = 'Target IPK sudah tercapai! Pertahankan performa Anda.';
+        } else if (neededIps > 4.0) {
+          targetBox.className = 'mt-3 px-2.5 py-1.5 rounded-lg bg-rose-50 text-rose-800 text-xs font-medium';
+          targetBox.innerHTML = `Butuh IPS <strong class="tabular-nums">${neededIps.toFixed(2)}</strong> (melebihi 4.00, tambah sisa SKS).`;
+        } else {
+          targetBox.className = 'mt-3 px-2.5 py-1.5 rounded-lg bg-indigo-50 text-indigo-800 text-xs font-medium';
+          targetBox.innerHTML = `Butuh IPS rata-rata: <strong class="tabular-nums">${neededIps.toFixed(2)}</strong> di ${remSks} SKS sisa`;
+        }
+      }
+
+      function renderChart(metrics) {
+        const ctx = document.getElementById('gpaChart').getContext('2d');
+        const labels = metrics.semesterStats.map(s => s.name);
+        const ipsData = metrics.semesterStats.map(s => Number(s.ips.toFixed(2)));
+        const ipkData = metrics.semesterStats.map(s => Number(s.ipkUntilHere.toFixed(2)));
+
+        if (gpaChartInstance) {
+          gpaChartInstance.data.labels = labels;
+          gpaChartInstance.data.datasets[0].data = ipsData;
+          gpaChartInstance.data.datasets[1].data = ipkData;
+          gpaChartInstance.update();
+          return;
+        }
+
+        gpaChartInstance = new Chart(ctx, {
+          type: 'line',
+          data: {
+            labels,
+            datasets: [
+              {
+                label: 'IPS Semester',
+                data: ipsData,
+                borderColor: '#4f46e5',
+                backgroundColor: 'rgba(79, 70, 229, 0.12)',
+                borderWidth: 2.5,
+                tension: 0.3,
+                fill: true,
+                pointRadius: 4,
+                pointHoverRadius: 6
+              },
+              {
+                label: 'IPK Kumulatif',
+                data: ipkData,
+                borderColor: '#10b981',
+                backgroundColor: 'rgba(16, 185, 129, 0.05)',
+                borderWidth: 2.5,
+                borderDash: [5, 4],
+                tension: 0.3,
+                fill: false,
+                pointRadius: 4,
+                pointHoverRadius: 6
+              }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: { mode: 'index', intersect: false },
+            scales: {
+              y: {
+                min: 0,
+                max: 4.0,
+                ticks: { stepSize: 0.5 },
+                grid: { color: 'rgba(148, 163, 184, 0.15)' }
+              },
+              x: {
+                grid: { display: false }
+              }
+            },
+            plugins: {
+              legend: { display: false },
+              tooltip: {
+                backgroundColor: '#0f172a',
+                padding: 10,
+                cornerRadius: 8
+              }
+            }
+          }
+        });
+      }
+
+      function renderOverviewList(metrics) {
+        const listEl = document.getElementById('semesterOverviewList');
+        document.getElementById('semesterCountBadge').textContent = metrics.semesterStats.length + ' Sem';
+
+        if (metrics.semesterStats.length === 0) {
+          listEl.innerHTML = '<p class="text-xs text-slate-400 text-center py-8">Belum ada semester ditambahkan.</p>';
+          return;
+        }
+
+        listEl.innerHTML = metrics.semesterStats.map(s => `
+          <button type="button" data-scroll-to="sem_${s.id}" class="w-full text-left flex items-center justify-between p-2.5 rounded-xl border border-slate-100 hover:border-indigo-200 hover:bg-indigo-50/40 transition cursor-pointer">
+            <div class="min-w-0 pr-2">
+              <div class="flex items-center gap-1.5">
+                <span class="text-xs font-semibold text-slate-800 truncate">${escapeHtml(s.name)}</span>
+                ${s.isSimulation ? '<span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-amber-100 text-amber-800">Simulasi</span>' : ''}
+              </div>
+              <p class="text-[11px] text-slate-500 mt-0.5 tabular-nums">${s.courseCount} matkul &bull; ${s.sks} SKS</p>
+            </div>
+            <div class="text-right shrink-0">
+              <div class="text-xs font-bold text-indigo-600 tabular-nums">IPS ${s.ips.toFixed(2)}</div>
+              <div class="text-[11px] text-slate-500 tabular-nums">IPK ${s.ipkUntilHere.toFixed(2)}</div>
+            </div>
+          </button>
+        `).join('');
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function renderSemesters(metrics) {
+        const container = document.getElementById('semestersContainer');
+        const scaleList = GRADE_SCALES[state.scale] || GRADE_SCALES.ab;
+
+        if (state.semesters.length === 0) {
+          container.innerHTML = `
+            <div class="bg-white rounded-2xl border border-dashed border-slate-300 p-10 text-center">
+              <p class="text-sm font-semibold text-slate-700">Belum ada semester yang dicatat</p>
+              <p class="text-xs text-slate-500 mt-1">Klik tombol "Tambah Semester Baru" untuk mulai menghitung IPS dan perkiraan IPK Anda.</p>
+            </div>
+          `;
+          return;
+        }
+
+        container.innerHTML = state.semesters.map((sem, index) => {
+          const stat = metrics.semesterStats[index];
+          const courseRows = sem.courses.map((course) => {
+            const weight = getGradeWeight(course.grade);
+            const mutu = (Math.max(0, Number(course.sks) || 0)) * weight;
+
+            // Pastikan nilai huruf tersedia di dropdown meskipun skala berubah
+            const hasGradeInScale = scaleList.some(g => g.label === course.grade);
+            const gradeOptions = [
+              ...(!hasGradeInScale ? `<option value="${escapeHtml(course.grade)}" selected>${escapeHtml(course.grade)} (${weight.toFixed(1).replace('.', ',')})</option>` : ''),
+              ...scaleList.map(g => `<option value="${g.label}" ${g.label === course.grade ? 'selected' : ''}>${g.label} (${g.value.toFixed(1).replace('.', ',')} &bull; ${g.sebutan})</option>`)
+            ].join('');
+
+            const comp = ensureComponents(course);
+            const compSummary = computeComponentFinal(course);
+            const isExpanded = Boolean(course.showComponents);
+            const weightOk = Math.abs(compSummary.totalWeight - 100) < 0.01;
+
+            return `
+              <tr class="border-t border-slate-100 hover:bg-slate-50/70 transition" data-sem-id="${sem.id}" data-course-id="${course.id}">
+                <td class="py-2.5 pr-2">
+                  <div class="flex items-center gap-1.5">
+                    <input type="text" data-field="name" value="${escapeHtml(course.name)}" placeholder="Nama mata kuliah..." class="w-full px-2.5 py-1.5 text-sm rounded-lg border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                    <button type="button" data-action="toggle-components" title="Hitung nilai dari Tugas, Quiz, ETS, dan EAS" class="shrink-0 inline-flex items-center gap-1 px-2 py-1.5 rounded-lg text-[11px] font-semibold border transition cursor-pointer ${isExpanded ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-slate-100 text-slate-600 border-slate-200 hover:bg-indigo-50 hover:text-indigo-700 hover:border-indigo-200'}">
+                      <i data-lucide="sliders-horizontal" class="w-3 h-3"></i>
+                      <span>Rincian</span>
+                    </button>
+                  </div>
+                </td>
+                <td class="py-2.5 px-2 w-20">
+                  <input type="number" data-field="sks" min="1" max="12" value="${course.sks}" class="w-full px-2 py-1.5 text-sm text-center font-semibold rounded-lg border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 tabular-nums" />
+                </td>
+                <td class="py-2.5 px-2 w-24">
+                  <input type="number" data-field="score" min="0" max="100" step="0.1" value="${course.score !== undefined && course.score !== '' ? course.score : ''}" placeholder="0–100" title="Isi nilai angka untuk konversi otomatis ke nilai huruf" class="w-full px-2 py-1.5 text-sm text-center rounded-lg border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 tabular-nums" />
+                </td>
+                <td class="py-2.5 px-2 w-44">
+                  <select data-field="grade" class="w-full px-2 py-1.5 text-sm font-semibold rounded-lg border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 cursor-pointer">
+                    ${gradeOptions}
+                  </select>
+                </td>
+                <td class="py-2.5 px-2 text-right text-sm font-semibold text-slate-700 tabular-nums w-20">
+                  ${mutu.toFixed(2)}
+                </td>
+                <td class="py-2.5 pl-2 text-right w-10">
+                  <button type="button" data-action="delete-course" title="Hapus mata kuliah" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition cursor-pointer">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                  </button>
+                </td>
+              </tr>
+              ${isExpanded ? `
+              <tr class="bg-indigo-50/40 border-t border-indigo-100" data-sem-id="${sem.id}" data-course-id="${course.id}" data-comp-row="true">
+                <td colspan="6" class="px-3 py-3">
+                  <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                    <div>
+                      <span class="text-xs font-bold text-indigo-900">Rincian Bobot &amp; Nilai (Tugas, Quiz, ETS, EAS)</span>
+                      <p data-comp-status-text class="text-[11px] text-indigo-700/80 mt-0.5">
+                        ${compSummary.hasAnyScore
+                          ? (compSummary.isComplete
+                              ? `Terhubung ke indeks akhir (${escapeHtml(course.grade)}) &bull; Mutu ${mutu.toFixed(2)} &bull; IPS Semester ${stat.ips.toFixed(2)}`
+                              : `Estimasi dari ${compSummary.filledWeight}% bobot terisi &rarr; kemungkinan indeks ${escapeHtml(course.grade)} (IPS Semester ${stat.ips.toFixed(2)})`)
+                          : 'Isi nilai Tugas, Quiz, ETS, atau EAS untuk melihat kemungkinan indeks akhir dan IPS semester.'}
+                      </p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2 text-xs">
+                      <span data-comp-weight-badge class="px-2 py-0.5 rounded-full font-semibold tabular-nums ${weightOk ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">
+                        Total Bobot: ${compSummary.totalWeight}%${weightOk ? '' : ' (sebaiknya 100%)'}
+                      </span>
+                      <span data-comp-final-badge class="px-2 py-0.5 rounded-full font-semibold bg-indigo-600 text-white tabular-nums">
+                        ${compSummary.isComplete ? 'Nilai Akhir' : 'Est. Nilai'}: ${compSummary.hasAnyScore ? compSummary.finalScore.toFixed(2) : '-'} ${compSummary.hasAnyScore ? `(${escapeHtml(course.grade)})` : ''}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+                    <!-- Tugas (bisa lebih dari 1) -->
+                    <div class="bg-white rounded-xl p-3 border border-indigo-100 space-y-2">
+                      <div class="flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-2">
+                          <span class="text-xs font-bold text-slate-800">Tugas</span>
+                          <span data-comp-avg="tugas" class="text-[11px] font-semibold px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 tabular-nums">
+                            Rata-rata: ${compSummary.tugasAvg !== null ? compSummary.tugasAvg.toFixed(1) : '-'}
+                          </span>
+                        </div>
+                        <div class="flex items-center gap-1.5">
+                          <div class="flex items-center bg-slate-50 border border-slate-200 rounded-lg px-1.5">
+                            <input type="number" data-comp="tugas" data-comp-prop="weight" min="0" max="100" step="1" value="${comp.tugas.weight}" aria-label="Persentase Bobot Tugas" class="w-10 py-0.5 text-xs text-center font-semibold bg-transparent focus:outline-none tabular-nums" />
+                            <span class="text-[11px] text-slate-500 font-semibold">%</span>
+                          </div>
+                          <button type="button" data-action="add-comp-item" data-comp-cat="tugas" class="inline-flex items-center gap-0.5 px-2 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-[11px] font-semibold transition cursor-pointer">
+                            <i data-lucide="plus" class="w-3 h-3"></i>
+                            <span>Tugas</span>
+                          </button>
+                        </div>
+                      </div>
+                      <div class="space-y-1.5">
+                        ${comp.tugas.items.map((item, idx) => `
+                          <div class="flex items-center gap-1.5" data-comp-item-id="${item.id}" data-comp-cat="tugas">
+                            <input type="text" data-comp-item-field="name" value="${escapeHtml(item.name || ('Tugas ' + (idx + 1)))}" class="w-full px-2 py-1 text-xs rounded-lg border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-1 focus:ring-indigo-500" />
+                            <input type="number" data-comp-item-field="score" min="0" max="100" step="0.1" value="${item.score}" placeholder="Nilai" class="w-20 px-2 py-1 text-xs text-center rounded-lg border border-slate-200 focus:outline-none focus:ring-1 focus:ring-indigo-500 tabular-nums" />
+                            ${comp.tugas.items.length > 1 ? `
+                              <button type="button" data-action="delete-comp-item" data-comp-cat="tugas" title="Hapus tugas" class="p-1 rounded text-slate-400 hover:text-rose-600 hover:bg-rose-50 cursor-pointer">
+                                <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                              </button>
+                            ` : ''}
+                          </div>
+                        `).join('')}
+                      </div>
+                    </div>
+
+                    <!-- Quiz (masing-masing punya nilai & bobot sendiri) -->
+                    <div class="bg-white rounded-xl p-3 border border-indigo-100 space-y-2">
+                      <div class="flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-2">
+                          <span class="text-xs font-bold text-slate-800">Quiz</span>
+                          <span data-comp-quiz-weight class="text-[11px] font-semibold px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 tabular-nums">
+                            Total Bobot: ${compSummary.quizWeightTotal}%
+                          </span>
+                        </div>
+                        <button type="button" data-action="add-comp-item" data-comp-cat="quiz" class="inline-flex items-center gap-0.5 px-2 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-[11px] font-semibold transition cursor-pointer">
+                          <i data-lucide="plus" class="w-3 h-3"></i>
+                          <span>Quiz</span>
+                        </button>
+                      </div>
+                      <div class="space-y-1.5">
+                        ${comp.quiz.items.map((item, idx) => `
+                          <div class="flex items-center gap-1.5" data-comp-item-id="${item.id}" data-comp-cat="quiz">
+                            <input type="text" data-comp-item-field="name" value="${escapeHtml(item.name || ('Quiz ' + (idx + 1)))}" class="w-full px-2 py-1 text-xs rounded-lg border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-1 focus:ring-indigo-500" />
+                            <input type="number" data-comp-item-field="score" min="0" max="100" step="0.1" value="${item.score}" placeholder="Nilai" aria-label="Nilai ${escapeHtml(item.name || ('Quiz ' + (idx + 1)))}" class="w-16 px-2 py-1 text-xs text-center rounded-lg border border-slate-200 focus:outline-none focus:ring-1 focus:ring-indigo-500 tabular-nums" />
+                            <div class="flex items-center bg-slate-50 border border-slate-200 rounded-lg px-1.5 shrink-0">
+                              <input type="number" data-comp-item-field="weight" min="0" max="100" step="0.5" value="${item.weight !== undefined ? item.weight : 10}" aria-label="Bobot ${escapeHtml(item.name || ('Quiz ' + (idx + 1)))}" class="w-10 py-1 text-xs text-center font-semibold bg-transparent focus:outline-none tabular-nums" />
+                              <span class="text-[11px] text-slate-500 font-semibold">%</span>
+                            </div>
+                            ${comp.quiz.items.length > 1 ? `
+                              <button type="button" data-action="delete-comp-item" data-comp-cat="quiz" title="Hapus quiz" class="p-1 rounded text-slate-400 hover:text-rose-600 hover:bg-rose-50 cursor-pointer shrink-0">
+                                <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                              </button>
+                            ` : ''}
+                          </div>
+                        `).join('')}
+                      </div>
+                    </div>
+
+                    <!-- ETS -->
+                    <div class="bg-white rounded-xl p-2.5 border border-indigo-100 flex items-center justify-between gap-2">
+                      <span class="text-xs font-bold text-slate-800 w-10">ETS</span>
+                      <div class="flex items-center gap-1.5 flex-1">
+                        <input type="number" data-comp="ets" data-comp-prop="score" min="0" max="100" step="0.1" value="${comp.ets.score}" placeholder="Nilai ETS" aria-label="Nilai ETS" class="w-full px-2 py-1 text-xs text-center rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 tabular-nums" />
+                        <div class="flex items-center bg-slate-50 border border-slate-200 rounded-lg px-1.5">
+                          <input type="number" data-comp="ets" data-comp-prop="weight" min="0" max="100" step="1" value="${comp.ets.weight}" aria-label="Persentase Bobot ETS" class="w-10 py-1 text-xs text-center font-semibold bg-transparent focus:outline-none tabular-nums" />
+                          <span class="text-[11px] text-slate-500 font-semibold">%</span>
+                        </div>
+                      </div>
+                    </div>
+
+                    <!-- EAS -->
+                    <div class="bg-white rounded-xl p-2.5 border border-indigo-100 flex items-center justify-between gap-2">
+                      <span class="text-xs font-bold text-slate-800 w-10">EAS</span>
+                      <div class="flex items-center gap-1.5 flex-1">
+                        <input type="number" data-comp="eas" data-comp-prop="score" min="0" max="100" step="0.1" value="${comp.eas.score}" placeholder="Nilai EAS" aria-label="Nilai EAS" class="w-full px-2 py-1 text-xs text-center rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 tabular-nums" />
+                        <div class="flex items-center bg-slate-50 border border-slate-200 rounded-lg px-1.5">
+                          <input type="number" data-comp="eas" data-comp-prop="weight" min="0" max="100" step="1" value="${comp.eas.weight}" aria-label="Persentase Bobot EAS" class="w-10 py-1 text-xs text-center font-semibold bg-transparent focus:outline-none tabular-nums" />
+                          <span class="text-[11px] text-slate-500 font-semibold">%</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </td>
+              </tr>
+              ` : ''}
+            `;
+          }).join('');
+
+          return `
+            <article id="sem_${sem.id}" class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden" data-sem-id="${sem.id}">
+              <!-- Header Semester -->
+              <div class="px-5 py-4 bg-slate-50/80 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
+                <div class="flex flex-wrap items-center gap-2.5">
+                  <input type="text" data-sem-field="name" value="${escapeHtml(sem.name)}" aria-label="Nama Semester" class="text-base font-bold text-slate-900 bg-transparent border border-transparent hover:border-slate-300 focus:bg-white focus:border-indigo-500 rounded-lg px-2 py-1 focus:outline-none w-48 sm:w-56" />
+                  <label class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium cursor-pointer select-none ${sem.isSimulation ? 'bg-amber-100 text-amber-800' : 'bg-slate-200/70 text-slate-600'}">
+                    <input type="checkbox" data-sem-field="isSimulation" ${sem.isSimulation ? 'checked' : ''} class="accent-amber-600 rounded cursor-pointer" />
+                    <span>Rencana / Simulasi</span>
+                  </label>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-3">
+                  <div class="flex items-center gap-3 text-xs sm:text-sm bg-white px-3 py-1.5 rounded-xl border border-slate-200">
+                    <span class="text-slate-500">SKS: <strong class="text-slate-900 tabular-nums">${stat.sks}</strong></span>
+                    <span class="text-slate-300">|</span>
+                    <span class="text-slate-500">Mutu: <strong class="text-slate-900 tabular-nums">${stat.mutu.toFixed(2)}</strong></span>
+                    <span class="text-slate-300">|</span>
+                    <span class="text-slate-500">IPS: <strong class="text-indigo-600 text-sm sm:text-base tabular-nums">${stat.ips.toFixed(2)}</strong></span>
+                  </div>
+                  <button type="button" data-action="delete-semester" title="Hapus semester" class="p-2 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition cursor-pointer">
+                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Tabel Mata Kuliah -->
+              <div class="px-5 py-3 overflow-x-auto">
+                ${sem.courses.length > 0 ? `
+                  <table class="w-full min-w-[520px] text-left border-collapse">
+                    <thead>
+                      <tr class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                        <th class="pb-2 pr-2">Mata Kuliah</th>
+                        <th class="pb-2 px-2 text-center">SKS</th>
+                        <th class="pb-2 px-2 text-center">Angka</th>
+                        <th class="pb-2 px-2">Indeks / Nilai</th>
+                        <th class="pb-2 px-2 text-right">Mutu</th>
+                        <th class="pb-2 pl-2"></th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      ${courseRows}
+                    </tbody>
+                  </table>
+                ` : `
+                  <p class="text-xs text-slate-400 py-4 text-center">Belum ada mata kuliah di semester ini.</p>
+                `}
+              </div>
+
+              <!-- Footer Semester -->
+              <div class="px-5 py-3 bg-slate-50/50 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
+                <button type="button" data-action="add-course" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-semibold transition cursor-pointer">
+                  <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                  <span>Tambah Mata Kuliah</span>
+                </button>
+                <span class="text-xs text-slate-500 tabular-nums">
+                  Perkiraan IPK s/d semester ini: <strong class="text-emerald-600">${stat.ipkUntilHere.toFixed(2)}</strong>
+                </span>
+              </div>
+            </article>
+          `;
+        }).join('');
+      }
+
+      function renderGradeIndex() {
+        const tbody = document.getElementById('gradeIndexTableBody');
+        const badge = document.getElementById('indexScaleBadge');
+        const scaleList = GRADE_SCALES[state.scale] || GRADE_SCALES.ab;
+        badge.textContent = state.scale === 'plusminus' ? 'Skala Plus/Minus' : 'Skala Standar';
+        tbody.innerHTML = scaleList.map(g => `
+          <tr class="hover:bg-slate-50/70 transition">
+            <td class="py-2.5 pr-4 font-bold text-slate-900">${escapeHtml(g.label)}</td>
+            <td class="py-2.5 px-4 font-semibold text-indigo-600 tabular-nums">${g.value.toFixed(1).replace('.', ',')}</td>
+            <td class="py-2.5 px-4 text-slate-700 tabular-nums">${escapeHtml(g.range)}</td>
+            <td class="py-2.5 pl-4 text-slate-700">${escapeHtml(g.sebutan)}</td>
+          </tr>
+        `).join('');
+      }
+
+      function scoreToGradeLabel(score) {
+        const num = Number(score);
+        if (Number.isNaN(num)) return null;
+        const clamped = Math.round(Math.max(0, Math.min(100, num)));
+        const scaleList = GRADE_SCALES[state.scale] || GRADE_SCALES.ab;
+        const found = scaleList.find(g => clamped >= g.min && clamped <= g.max);
+        return found ? found.label : scaleList[scaleList.length - 1].label;
+      }
+
+      function ensureComponents(course) {
+        if (!course.components) {
+          course.components = {
+            tugas: { weight: 10, items: [{ id: createId(), name: 'Tugas 1', score: '' }] },
+            quiz: { items: [{ id: createId(), name: 'Quiz 1', score: '', weight: 20 }] },
+            ets: { score: '', weight: 35 },
+            eas: { score: '', weight: 35 }
+          };
+        } else {
+          if (!course.components.tugas || !Array.isArray(course.components.tugas.items)) {
+            course.components.tugas = { weight: 10, items: [{ id: createId(), name: 'Tugas 1', score: '' }] };
+          }
+          if (!course.components.quiz || !Array.isArray(course.components.quiz.items)) {
+            const oldScore = course.components.quiz && course.components.quiz.score !== undefined ? course.components.quiz.score : '';
+            const oldWeight = course.components.quiz && course.components.quiz.weight !== undefined ? course.components.quiz.weight : 20;
+            course.components.quiz = { items: [{ id: createId(), name: 'Quiz 1', score: oldScore, weight: oldWeight }] };
+          } else {
+            const fallbackW = course.components.quiz.weight !== undefined ? Number(course.components.quiz.weight) : 20;
+            const perItemW = course.components.quiz.items.length > 0 ? Number((fallbackW / course.components.quiz.items.length).toFixed(1)) : 10;
+            course.components.quiz.items.forEach(it => {
+              if (it.weight === undefined || it.weight === null || it.weight === '') {
+                it.weight = perItemW;
+              }
+            });
+          }
+          if (!course.components.ets) course.components.ets = { score: '', weight: 35 };
+          if (!course.components.eas) course.components.eas = { score: '', weight: 35 };
+        }
+        return course.components;
+      }
+
+      function computeListAverage(items) {
+        const valid = (items || []).filter(it => it.score !== '' && it.score !== null && it.score !== undefined);
+        if (valid.length === 0) return null;
+        const sum = valid.reduce((acc, it) => acc + Math.max(0, Math.min(100, Number(it.score) || 0)), 0);
+        return sum / valid.length;
+      }
+
+      function computeComponentFinal(course) {
+        const comp = ensureComponents(course);
+        const tugasAvg = computeListAverage(comp.tugas.items);
+        const quizWeightTotal = comp.quiz.items.reduce((acc, it) => acc + Math.max(0, Number(it.weight) || 0), 0);
+
+        const entries = [
+          { score: tugasAvg, weight: Math.max(0, Number(comp.tugas.weight) || 0) },
+          ...comp.quiz.items.map(q => ({ score: q.score, weight: Math.max(0, Number(q.weight) || 0) })),
+          { score: comp.ets.score, weight: Math.max(0, Number(comp.ets.weight) || 0) },
+          { score: comp.eas.score, weight: Math.max(0, Number(comp.eas.weight) || 0) }
+        ];
+
+        const totalWeight = entries.reduce((acc, it) => acc + it.weight, 0);
+        let earnedPoints = 0;
+        let filledWeight = 0;
+        let filledCount = 0;
+
+        entries.forEach(it => {
+          if (it.score !== '' && it.score !== null && it.score !== undefined) {
+            const s = Math.max(0, Math.min(100, Number(it.score) || 0));
+            earnedPoints += s * (it.weight / 100);
+            filledWeight += it.weight;
+            filledCount += 1;
+          }
+        });
+
+        const hasAnyScore = filledCount > 0;
+        const isComplete = filledCount === entries.length;
+        const estimatedScore = filledWeight > 0 ? (earnedPoints / (filledWeight / 100)) : 0;
+        const finalScore = isComplete
+          ? (totalWeight > 0 && Math.abs(totalWeight - 100) > 0.01 ? (earnedPoints / (totalWeight / 100)) : earnedPoints)
+          : estimatedScore;
+
+        return {
+          totalWeight,
+          filledWeight,
+          filledCount,
+          hasAnyScore,
+          isComplete,
+          earnedPoints,
+          finalScore,
+          tugasAvg,
+          quizWeightTotal
+        };
+      }
+
+      function renderAll(skipInputsSync = false) {
+        if (!skipInputsSync) {
+          document.getElementById('scaleSelect').value = state.scale || 'ab';
+          document.getElementById('targetTotalSks').value = state.targetTotalSks || 144;
+          document.getElementById('targetIpkInput').value = state.targetIpk || 3.50;
+          document.getElementById('remainingSksInput').value = state.remainingSks || 24;
+        }
+        const metrics = computeMetrics();
+        renderSummary(metrics);
+        renderChart(metrics);
+        renderOverviewList(metrics);
+        renderGradeIndex();
+        renderSemesters(metrics);
+        if (window.lucide) {
+          window.lucide.createIcons();
+        }
+      }
+
+      function addSemester() {
+        const nextNum = state.semesters.length + 1;
+        state.semesters.push({
+          id: createId(),
+          name: 'Semester ' + nextNum,
+          isSimulation: false,
+          courses: [
+            { id: createId(), name: 'Mata Kuliah 1', sks: 3, grade: 'A' },
+            { id: createId(), name: 'Mata Kuliah 2', sks: 3, grade: 'AB' }
+          ]
+        });
+        saveState();
+        renderAll();
+        showToast('Semester ' + nextNum + ' ditambahkan');
+      }
+
+      // Event Listeners Global
+      document.getElementById('scaleSelect').addEventListener('change', (e) => {
+        state.scale = e.target.value;
+        saveState();
+        renderAll(true);
+        showToast('Skala nilai diperbarui');
+      });
+
+      document.getElementById('targetTotalSks').addEventListener('input', (e) => {
+        state.targetTotalSks = Number(e.target.value) || 144;
+        saveState();
+        renderSummary(computeMetrics());
+      });
+
+      document.getElementById('targetIpkInput').addEventListener('input', (e) => {
+        state.targetIpk = Number(e.target.value) || 0;
+        saveState();
+        renderSummary(computeMetrics());
+      });
+
+      document.getElementById('remainingSksInput').addEventListener('input', (e) => {
+        state.remainingSks = Number(e.target.value) || 1;
+        saveState();
+        renderSummary(computeMetrics());
+      });
+
+      document.getElementById('btnShowIndex').addEventListener('click', () => {
+        const el = document.getElementById('gradeIndexSection');
+        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      });
+      document.getElementById('btnAddSemesterTop').addEventListener('click', addSemester);
+      document.getElementById('btnAddSemesterBottom').addEventListener('click', addSemester);
+
+      document.getElementById('btnResetSample').addEventListener('click', () => {
+        openConfirmModal(
+          'Muat Data Contoh?',
+          'Data saat ini akan diganti dengan contoh 3 semester agar Anda bisa mencoba simulasi dengan cepat.',
+          () => {
+            state = getSampleState();
+            saveState();
+            renderAll();
+            showToast('Data contoh dimuat');
+          }
+        );
+      });
+
+      document.getElementById('btnClearAll').addEventListener('click', () => {
+        openConfirmModal(
+          'Kosongkan Semua Data?',
+          'Seluruh semester dan mata kuliah akan dihapus. Anda bisa menambahkan semester baru setelahnya.',
+          () => {
+            state.semesters = [];
+            saveState();
+            renderAll();
+            showToast('Semua data dikosongkan');
+          }
+        );
+      });
+
+      document.getElementById('confirmCancelBtn').addEventListener('click', closeConfirmModal);
+      document.getElementById('confirmOkBtn').addEventListener('click', () => {
+        if (typeof pendingConfirmAction === 'function') {
+          pendingConfirmAction();
+        }
+        closeConfirmModal();
+      });
+
+      // Scroll ke semester dari rekap
+      document.getElementById('semesterOverviewList').addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-scroll-to]');
+        if (!btn) return;
+        const target = document.getElementById(btn.getAttribute('data-scroll-to'));
+        if (target) {
+          target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+      });
+
+      // Delegasi event untuk semua semester & mata kuliah
+      const semestersContainer = document.getElementById('semestersContainer');
+
+      semestersContainer.addEventListener('click', (e) => {
+        const actionBtn = e.target.closest('[data-action]');
+        if (!actionBtn) return;
+        const action = actionBtn.getAttribute('data-action');
+        const semCard = actionBtn.closest('article[data-sem-id]');
+        if (!semCard) return;
+        const semId = semCard.getAttribute('data-sem-id');
+        const sem = state.semesters.find(s => s.id === semId);
+        if (!sem) return;
+
+        if (action === 'add-course') {
+          sem.courses.push({
+            id: createId(),
+            name: 'Mata Kuliah ' + (sem.courses.length + 1),
+            sks: 3,
+            grade: 'A'
+          });
+          saveState();
+          renderAll(true);
+        } else if (action === 'toggle-components') {
+          const row = actionBtn.closest('tr[data-course-id]');
+          if (!row) return;
+          const courseId = row.getAttribute('data-course-id');
+          const course = sem.courses.find(c => c.id === courseId);
+          if (!course) return;
+          ensureComponents(course);
+          course.showComponents = !course.showComponents;
+          saveState();
+          renderAll(true);
+        } else if (action === 'add-comp-item') {
+          const row = actionBtn.closest('tr[data-course-id]');
+          if (!row) return;
+          const courseId = row.getAttribute('data-course-id');
+          const course = sem.courses.find(c => c.id === courseId);
+          if (!course) return;
+          const cat = actionBtn.getAttribute('data-comp-cat');
+          const comp = ensureComponents(course);
+          if (cat === 'tugas' || cat === 'quiz') {
+            const label = cat === 'tugas' ? 'Tugas' : 'Quiz';
+            const newItem = {
+              id: createId(),
+              name: `${label} ${comp[cat].items.length + 1}`,
+              score: ''
+            };
+            if (cat === 'quiz') newItem.weight = 10;
+            comp[cat].items.push(newItem);
+            saveState();
+            renderAll(true);
+          }
+        } else if (action === 'delete-comp-item') {
+          const row = actionBtn.closest('tr[data-course-id]');
+          const itemWrap = actionBtn.closest('[data-comp-item-id]');
+          if (!row || !itemWrap) return;
+          const courseId = row.getAttribute('data-course-id');
+          const itemId = itemWrap.getAttribute('data-comp-item-id');
+          const cat = actionBtn.getAttribute('data-comp-cat');
+          const course = sem.courses.find(c => c.id === courseId);
+          if (!course) return;
+          const comp = ensureComponents(course);
+          if ((cat === 'tugas' || cat === 'quiz') && comp[cat].items.length > 1) {
+            comp[cat].items = comp[cat].items.filter(it => it.id !== itemId);
+            const summary = computeComponentFinal(course);
+            if (summary.hasAnyScore) {
+              course.score = Number(summary.finalScore.toFixed(2));
+              const mapped = scoreToGradeLabel(course.score);
+              if (mapped) course.grade = mapped;
+            }
+            saveState();
+            renderAll(true);
+          }
+        } else if (action === 'delete-course') {
+          const row = actionBtn.closest('tr[data-course-id]');
+          if (!row) return;
+          const courseId = row.getAttribute('data-course-id');
+          sem.courses = sem.courses.filter(c => c.id !== courseId);
+          saveState();
+          renderAll(true);
+        } else if (action === 'delete-semester') {
+          openConfirmModal(
+            'Hapus ' + sem.name + '?',
+            'Semua mata kuliah di dalam semester ini akan ikut terhapus.',
+            () => {
+              state.semesters = state.semesters.filter(s => s.id !== semId);
+              saveState();
+              renderAll(true);
+              showToast('Semester dihapus');
+            }
+          );
+        }
+      });
+
+      semestersContainer.addEventListener('input', (e) => {
+        const target = e.target;
+        const semCard = target.closest('article[data-sem-id]');
+        if (!semCard) return;
+        const semId = semCard.getAttribute('data-sem-id');
+        const sem = state.semesters.find(s => s.id === semId);
+        if (!sem) return;
+
+        const semField = target.getAttribute('data-sem-field');
+        if (semField === 'name') {
+          sem.name = target.value;
+          saveState();
+          const metrics = computeMetrics();
+          renderOverviewList(metrics);
+          renderChart(metrics);
+          return;
+        }
+
+        const courseRow = target.closest('tr[data-course-id]');
+        if (!courseRow) return;
+        const courseId = courseRow.getAttribute('data-course-id');
+        const course = sem.courses.find(c => c.id === courseId);
+        if (!course) return;
+
+        const compItemField = target.getAttribute('data-comp-item-field');
+        const compKey = target.getAttribute('data-comp');
+        const compProp = target.getAttribute('data-comp-prop');
+
+        if (compItemField || (compKey && compProp)) {
+          const comp = ensureComponents(course);
+          if (compItemField) {
+            const itemWrap = target.closest('[data-comp-item-id]');
+            if (!itemWrap) return;
+            const cat = itemWrap.getAttribute('data-comp-cat');
+            const itemId = itemWrap.getAttribute('data-comp-item-id');
+            const itemObj = comp[cat] && comp[cat].items ? comp[cat].items.find(it => it.id === itemId) : null;
+            if (!itemObj) return;
+            if (compItemField === 'name') {
+              itemObj.name = target.value;
+              saveState();
+              return;
+            } else if (compItemField === 'score') {
+              itemObj.score = target.value.trim() === '' ? '' : Math.max(0, Math.min(100, Number(target.value) || 0));
+            } else if (compItemField === 'weight') {
+              itemObj.weight = Math.max(0, Math.min(100, Number(target.value) || 0));
+            }
+          } else if (compKey && compProp) {
+            if (compProp === 'score') {
+              comp[compKey].score = target.value.trim() === '' ? '' : Math.max(0, Math.min(100, Number(target.value) || 0));
+            } else {
+              comp[compKey].weight = Math.max(0, Math.min(100, Number(target.value) || 0));
+            }
+          }
+          const summary = computeComponentFinal(course);
+          const compRow = semCard.querySelector(`tr[data-course-id="${courseId}"][data-comp-row="true"]`);
+          const mainRow = semCard.querySelector(`tr[data-course-id="${courseId}"]:not([data-comp-row])`);
+
+          if (summary.hasAnyScore) {
+            const roundedScore = Number(summary.finalScore.toFixed(2));
+            course.score = roundedScore;
+            const mappedGrade = scoreToGradeLabel(roundedScore);
+            if (mappedGrade) {
+              course.grade = mappedGrade;
+            }
+            if (mainRow) {
+              const scoreInput = mainRow.querySelector('input[data-field="score"]');
+              const gradeSelect = mainRow.querySelector('select[data-field="grade"]');
+              if (scoreInput) scoreInput.value = roundedScore;
+              if (gradeSelect && mappedGrade) gradeSelect.value = mappedGrade;
+              const weight = getGradeWeight(course.grade);
+              const mutuCell = mainRow.children[4];
+              if (mutuCell) mutuCell.textContent = ((Math.max(0, Number(course.sks) || 0)) * weight).toFixed(2);
+            }
+          }
+
+          saveState();
+          const metrics = computeMetrics();
+          renderSummary(metrics);
+          renderChart(metrics);
+          renderOverviewList(metrics);
+          const semIdx = state.semesters.findIndex(s => s.id === semId);
+          let currentSemIps = 0;
+          if (semIdx !== -1) {
+            const stat = metrics.semesterStats[semIdx];
+            currentSemIps = stat.ips;
+            const headerSummary = semCard.querySelectorAll('strong.tabular-nums');
+            if (headerSummary.length >= 3) {
+              headerSummary[0].textContent = stat.sks;
+              headerSummary[1].textContent = stat.mutu.toFixed(2);
+              headerSummary[2].textContent = stat.ips.toFixed(2);
+            }
+            const footerIpk = semCard.querySelector('span strong.text-emerald-600');
+            if (footerIpk) footerIpk.textContent = stat.ipkUntilHere.toFixed(2);
+          }
+
+          if (compRow) {
+            const tugasAvgEl = compRow.querySelector('[data-comp-avg="tugas"]');
+            const quizWeightEl = compRow.querySelector('[data-comp-quiz-weight]');
+            if (tugasAvgEl) tugasAvgEl.textContent = `Rata-rata: ${summary.tugasAvg !== null ? summary.tugasAvg.toFixed(1) : '-'}`;
+            if (quizWeightEl) quizWeightEl.textContent = `Total Bobot: ${summary.quizWeightTotal}%`;
+            const weightBadge = compRow.querySelector('[data-comp-weight-badge]');
+            const finalBadge = compRow.querySelector('[data-comp-final-badge]');
+            const statusText = compRow.querySelector('[data-comp-status-text]');
+            const weightOk = Math.abs(summary.totalWeight - 100) < 0.01;
+            const courseMutu = (Math.max(0, Number(course.sks) || 0)) * getGradeWeight(course.grade);
+
+            if (weightBadge) {
+              weightBadge.className = `px-2 py-0.5 rounded-full font-semibold tabular-nums ${weightOk ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}`;
+              weightBadge.textContent = `Total Bobot: ${summary.totalWeight}%${weightOk ? '' : ' (sebaiknya 100%)'}`;
+            }
+            if (finalBadge) {
+              const labelPrefix = summary.isComplete ? 'Nilai Akhir' : 'Est. Nilai';
+              finalBadge.textContent = summary.hasAnyScore ? `${labelPrefix}: ${summary.finalScore.toFixed(2)} (${course.grade})` : 'Est. Nilai: -';
+            }
+            if (statusText) {
+              if (!summary.hasAnyScore) {
+                statusText.textContent = 'Isi nilai Tugas, Quiz, ETS, atau EAS untuk melihat kemungkinan indeks akhir dan IPS semester.';
+              } else if (summary.isComplete) {
+                statusText.innerHTML = `Terhubung ke indeks akhir (${escapeHtml(course.grade)}) &bull; Mutu ${courseMutu.toFixed(2)} &bull; IPS Semester ${currentSemIps.toFixed(2)}`;
+              } else {
+                statusText.innerHTML = `Estimasi dari ${summary.filledWeight}% bobot terisi &rarr; kemungkinan indeks ${escapeHtml(course.grade)} (IPS Semester ${currentSemIps.toFixed(2)})`;
+              }
+            }
+          }
+          return;
+        }
+
+        const field = target.getAttribute('data-field');
+        if (field === 'name') {
+          course.name = target.value;
+          saveState();
+        } else if (field === 'score') {
+          const rawVal = target.value.trim();
+          if (rawVal === '') {
+            course.score = '';
+            saveState();
+            return;
+          }
+          const numVal = Math.max(0, Math.min(100, Number(rawVal) || 0));
+          course.score = numVal;
+          const mappedGrade = scoreToGradeLabel(numVal);
+          if (mappedGrade) {
+            course.grade = mappedGrade;
+            const gradeSelect = courseRow.querySelector('select[data-field="grade"]');
+            if (gradeSelect) gradeSelect.value = mappedGrade;
+          }
+          saveState();
+          const metrics = computeMetrics();
+          renderSummary(metrics);
+          renderChart(metrics);
+          renderOverviewList(metrics);
+          const weight = getGradeWeight(course.grade);
+          const mutuCell = courseRow.children[4];
+          if (mutuCell) mutuCell.textContent = ((Math.max(0, Number(course.sks) || 0)) * weight).toFixed(2);
+          const semIdx = state.semesters.findIndex(s => s.id === semId);
+          if (semIdx !== -1) {
+            const stat = metrics.semesterStats[semIdx];
+            const headerSummary = semCard.querySelectorAll('strong.tabular-nums');
+            if (headerSummary.length >= 3) {
+              headerSummary[0].textContent = stat.sks;
+              headerSummary[1].textContent = stat.mutu.toFixed(2);
+              headerSummary[2].textContent = stat.ips.toFixed(2);
+            }
+            const footerIpk = semCard.querySelector('span strong.text-emerald-600');
+            if (footerIpk) footerIpk.textContent = stat.ipkUntilHere.toFixed(2);
+          }
+        } else if (field === 'sks') {
+          course.sks = Math.max(0, Number(target.value) || 0);
+          saveState();
+          const metrics = computeMetrics();
+          renderSummary(metrics);
+          renderChart(metrics);
+          renderOverviewList(metrics);
+          // Perbarui angka mutu pada baris dan header semester tanpa kehilangan fokus input
+          const weight = getGradeWeight(course.grade);
+          const mutuCell = courseRow.children[4];
+          if (mutuCell) mutuCell.textContent = (course.sks * weight).toFixed(2);
+          const semIdx = state.semesters.findIndex(s => s.id === semId);
+          if (semIdx !== -1) {
+            const stat = metrics.semesterStats[semIdx];
+            const headerSummary = semCard.querySelectorAll('strong.tabular-nums');
+            if (headerSummary.length >= 3) {
+              headerSummary[0].textContent = stat.sks;
+              headerSummary[1].textContent = stat.mutu.toFixed(2);
+              headerSummary[2].textContent = stat.ips.toFixed(2);
+            }
+            const footerIpk = semCard.querySelector('span strong.text-emerald-600');
+            if (footerIpk) footerIpk.textContent = stat.ipkUntilHere.toFixed(2);
+          }
+        }
+      });
+
+      semestersContainer.addEventListener('change', (e) => {
+        const target = e.target;
+        const semCard = target.closest('article[data-sem-id]');
+        if (!semCard) return;
+        const semId = semCard.getAttribute('data-sem-id');
+        const sem = state.semesters.find(s => s.id === semId);
+        if (!sem) return;
+
+        const semField = target.getAttribute('data-sem-field');
+        if (semField === 'isSimulation') {
+          sem.isSimulation = target.checked;
+          saveState();
+          renderAll(true);
+          return;
+        }
+
+        const courseRow = target.closest('tr[data-course-id]');
+        if (!courseRow) return;
+        const courseId = courseRow.getAttribute('data-course-id');
+        const course = sem.courses.find(c => c.id === courseId);
+        if (!course) return;
+
+        const field = target.getAttribute('data-field');
+        if (field === 'grade') {
+          course.grade = target.value;
+          course.score = '';
+          saveState();
+          renderAll(true);
+        }
+      });
+
+      function initFirebaseFromStoredConfig() {
+        let rawCfg = '';
+        try {
+          rawCfg = localStorage.getItem(FIREBASE_CFG_KEY) || '';
+        } catch (e) {}
+
+        const cfgInput = document.getElementById('firebaseConfigInput');
+        if (cfgInput && rawCfg) cfgInput.value = rawCfg;
+
+        if (!rawCfg || !window.firebase) {
+          updateCloudUi('local');
+          return;
+        }
+
+        try {
+          const parsedCfg = JSON.parse(rawCfg);
+          if (!parsedCfg.apiKey || !parsedCfg.projectId) {
+            updateCloudUi('error', 'Config Firebase harus berisi apiKey dan projectId.');
+            return;
+          }
+          if (!window.firebase.apps.length) {
+            fbApp = window.firebase.initializeApp(parsedCfg);
+          } else {
+            fbApp = window.firebase.app();
+          }
+          fbAuth = window.firebase.auth();
+          fbDb = window.firebase.firestore();
+
+          fbAuth.onAuthStateChanged((user) => {
+            currentUser = user || null;
+            if (unsubscribeSnapshot) {
+              unsubscribeSnapshot();
+              unsubscribeSnapshot = null;
+            }
+            if (currentUser) {
+              updateCloudUi('synced');
+              unsubscribeSnapshot = fbDb.collection('ipk_users').doc(currentUser.uid).onSnapshot((doc) => {
+                if (doc.exists) {
+                  const data = doc.data();
+                  if (data && data.payload) {
+                    try {
+                      const remoteState = JSON.parse(data.payload);
+                      if (remoteState && Array.isArray(remoteState.semesters)) {
+                        isApplyingRemote = true;
+                        state = remoteState;
+                        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+                        renderAll();
+                        isApplyingRemote = false;
+                        updateCloudUi('synced', 'Tersinkron otomatis dari cloud');
+                      }
+                    } catch (e) {
+                      isApplyingRemote = false;
+                    }
+                  }
+                } else {
+                  // Unggah state lokal pertama kali ke cloud
+                  saveState();
+                }
+              }, (err) => {
+                updateCloudUi('error', err && err.message ? err.message : 'Gagal membaca Firestore');
+              });
+            } else {
+              updateCloudUi('ready');
+            }
+          });
+        } catch (err) {
+          updateCloudUi('error', err && err.message ? err.message : 'Format JSON konfigurasi tidak valid');
+        }
+      }
+
+      // Event Modal Cloud & Backup JSON
+      const cloudModal = document.getElementById('cloudModal');
+      document.getElementById('btnCloudSync').addEventListener('click', () => {
+        cloudModal.classList.remove('hidden');
+        cloudModal.classList.add('flex');
+      });
+      document.getElementById('cloudModalCloseBtn').addEventListener('click', () => {
+        cloudModal.classList.add('hidden');
+        cloudModal.classList.remove('flex');
+      });
+
+      document.getElementById('btnSaveFirebaseConfig').addEventListener('click', () => {
+        const errEl = document.getElementById('cloudErrorMsg');
+        errEl.classList.add('hidden');
+        const raw = document.getElementById('firebaseConfigInput').value.trim();
+        try {
+          const parsed = JSON.parse(raw);
+          if (!parsed.apiKey || !parsed.projectId) throw new Error('Config harus memiliki apiKey dan projectId.');
+          try { localStorage.setItem(FIREBASE_CFG_KEY, JSON.stringify(parsed, null, 2)); } catch (e) {}
+          initFirebaseFromStoredConfig();
+          showToast('Konfigurasi cloud disimpan');
+        } catch (e) {
+          errEl.textContent = e.message || 'JSON tidak valid. Pastikan hanya menempel objek JSON.';
+          errEl.classList.remove('hidden');
+        }
+      });
+
+      document.getElementById('btnClearFirebaseConfig').addEventListener('click', async () => {
+        if (fbAuth && currentUser) {
+          try { await fbAuth.signOut(); } catch (e) {}
+        }
+        try { localStorage.removeItem(FIREBASE_CFG_KEY); } catch (e) {}
+        document.getElementById('firebaseConfigInput').value = '';
+        fbDb = null;
+        fbAuth = null;
+        currentUser = null;
+        updateCloudUi('local');
+        showToast('Koneksi cloud diputus');
+      });
+
+      document.getElementById('btnGoogleSignIn').addEventListener('click', async () => {
+        const errEl = document.getElementById('cloudErrorMsg');
+        errEl.classList.add('hidden');
+        if (!fbAuth || !window.firebase) return;
+        try {
+          const provider = new window.firebase.auth.GoogleAuthProvider();
+          await fbAuth.signInWithPopup(provider);
+          showToast('Berhasil masuk dengan Google');
+        } catch (e) {
+          errEl.textContent = e.message || 'Gagal masuk dengan Google.';
+          errEl.classList.remove('hidden');
+        }
+      });
+
+      document.getElementById('btnGoogleSignOut').addEventListener('click', async () => {
+        if (!fbAuth) return;
+        try {
+          await fbAuth.signOut();
+          showToast('Keluar dari akun cloud');
+        } catch (e) {}
+      });
+
+      document.getElementById('btnExportJson').addEventListener('click', () => {
+        const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'backup-ips-ipk-' + new Date().toISOString().slice(0, 10) + '.json';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        showToast('File backup .json diunduh');
+      });
+
+      document.getElementById('btnImportJson').addEventListener('click', () => {
+        document.getElementById('importJsonInput').click();
+      });
+
+      document.getElementById('importJsonInput').addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const parsed = JSON.parse(String(reader.result));
+            if (!parsed || !Array.isArray(parsed.semesters)) throw new Error('Format file backup tidak valid.');
+            state = parsed;
+            saveState();
+            renderAll();
+            showToast('Backup berhasil dimuat');
+          } catch (err) {
+            showToast('Gagal memuat file backup');
+          }
+          e.target.value = '';
+        };
+        reader.readAsText(file);
+      });
+
+      // Inisialisasi awal
+      renderAll();
+      initFirebaseFromStoredConfig();
+    })();
+  </script>
+</body>
+</html>
