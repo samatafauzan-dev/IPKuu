@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>IPKuu &amp; Perkiraan IPK</title>
+  <title>IPKuu — Kalkulator IPS &amp; Perkiraan IPK</title>
   <meta name="theme-color" content="#4f46e5" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
@@ -95,6 +95,10 @@
         <button id="btnShowIndex" type="button" title="Lihat tabel indeks nilai" class="inline-flex items-center gap-1.5 px-2.5 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs sm:text-sm font-medium transition cursor-pointer">
           <i data-lucide="list-checks" class="w-4 h-4 text-indigo-600"></i>
           <span>Indeks Nilai</span>
+        </button>
+        <button id="btnOpenGuide" type="button" title="Panduan penggunaan untuk pengguna baru" class="inline-flex items-center gap-1.5 px-2.5 py-2 rounded-lg border border-indigo-200 dark:border-indigo-800 bg-indigo-50 dark:bg-indigo-950/60 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 text-indigo-700 dark:text-indigo-200 text-xs sm:text-sm font-semibold transition cursor-pointer">
+          <i data-lucide="help-circle" class="w-4 h-4"></i>
+          <span>Panduan</span>
         </button>
         <button id="btnAddSemesterTop" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-medium transition shadow-sm cursor-pointer">
           <i data-lucide="plus" class="w-4 h-4"></i>
@@ -195,6 +199,117 @@
       </div>
     </section>
 
+    <!-- Note Ringkas Parameter IPK, Jatah SKS per IPS, & Evaluasi ITS -->
+    <section id="itsStatusSection" aria-label="Note Parameter IPK dan Aturan ITS" class="bg-white dark:bg-slate-800 rounded-2xl px-4 py-3.5 border border-slate-200 dark:border-slate-700 shadow-sm space-y-2.5 text-xs">
+      <div class="flex flex-wrap items-center justify-between gap-2.5">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="font-bold text-slate-900 dark:text-white">Catatan ITS (S1 Informatika)</span>
+          <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200 text-[11px]">
+            Persiapan: <strong id="itsPrepBadge">-</strong>
+          </span>
+          <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-900/60 text-indigo-700 dark:text-indigo-200 text-[11px] tabular-nums">
+            Jatah Sem Depan: <strong id="itsNextSksBadge">Maks 24 SKS</strong>
+          </span>
+          <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200 text-[11px]">
+            Kelulusan: <strong id="itsGradBadge">Proses</strong>
+          </span>
+        </div>
+        <button id="btnToggleGradeIndex" type="button" class="shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-indigo-50 dark:bg-indigo-900/50 hover:bg-indigo-100 dark:hover:bg-indigo-800/70 text-[11px] font-semibold text-indigo-700 dark:text-indigo-200 transition cursor-pointer">
+          <span>Lihat Tabel Indeks Lengkap</span>
+        </button>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-2 text-[11px] text-slate-600 dark:text-slate-300 leading-relaxed pt-1 border-t border-slate-100 dark:border-slate-700/70">
+        <div id="itsNextSksDesc" class="truncate sm:whitespace-normal"><strong>Jatah SKS/IPS:</strong> &ge;3,50 (24) &bull; 3,00–3,49 (22) &bull; 2,50–2,99 (20) &bull; &lt;2,50 (18).</div>
+        <div id="itsPrepDesc" class="truncate sm:whitespace-normal"><strong>Persiapan (Sem 1–2):</strong> IPK &ge;2,00 tanpa E (min. 18/36 SKS).</div>
+        <div id="itsGradDesc" class="truncate sm:whitespace-normal"><strong>Lulus:</strong> 144 SKS (126 Wajib + 18 RMK), IPK &ge;2,00, SKEM &amp; B. Asing.</div>
+      </div>
+      <div id="gradeIndexCompactNote" class="flex flex-wrap items-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-400 pt-1.5 border-t border-slate-100 dark:border-slate-700/70">
+        <!-- Diisi ringkasan indeks nilai oleh JS -->
+      </div>
+    </section>
+
+    <!-- Perencana Studi ke Depan & Prediktor Nilai Tugas/Quiz/ETS/EAS -->
+    <section id="studyPlannerSection" aria-label="Perencana Studi dan Prediksi Nilai" class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <!-- Kiri: Plan SKS & Deteksi Matkul Perlu Diulang -->
+      <div class="bg-white dark:bg-slate-800 rounded-2xl p-5 border border-slate-200 dark:border-slate-700 shadow-sm space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base font-bold text-slate-900 dark:text-white">Perencana SKS &amp; Matkul Ulang</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Rencanakan SKS semester depan dan cek matkul yang perlu diperbaiki</p>
+          </div>
+          <span id="plannerMaxSksPill" class="text-xs font-bold px-2.5 py-1 rounded-full bg-indigo-100 dark:bg-indigo-900/60 text-indigo-700 dark:text-indigo-200 tabular-nums">Jatah: 24 SKS</span>
+        </div>
+
+        <!-- Filter Matkul Perlu Diulang -->
+        <div class="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-900/40 p-3.5 space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-xs font-bold text-slate-800 dark:text-slate-100">Deteksi Matkul Perlu Diulang</span>
+            <select id="retakeThresholdSelect" aria-label="Ambang batas matkul ulang" class="px-2 py-1 text-xs font-semibold rounded-lg border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 focus:outline-none cursor-pointer">
+              <option value="E">Hanya Nilai E (Wajib Ulang)</option>
+              <option value="DE" selected>Nilai D &amp; E (Disarankan Ulang)</option>
+              <option value="CDE">Nilai C, D &amp; E (Perbaiki IPK)</option>
+            </select>
+          </div>
+          <div id="retakeListContainer" class="space-y-1.5 max-h-36 overflow-y-auto pr-1 text-xs">
+            <!-- Diisi oleh JS -->
+          </div>
+        </div>
+
+        <!-- Simulasi Plan Semester Depan -->
+        <div class="grid grid-cols-3 gap-2.5">
+          <div>
+            <label for="planNewSksInput" class="block text-[11px] font-medium text-slate-500 dark:text-slate-400 mb-1">SKS Baru</label>
+            <input id="planNewSksInput" type="number" min="0" max="24" value="18" class="w-full px-2.5 py-1.5 text-sm font-semibold rounded-lg border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-900/70 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 tabular-nums" />
+          </div>
+          <div>
+            <label for="planRetakeSksInput" class="block text-[11px] font-medium text-slate-500 dark:text-slate-400 mb-1">SKS Ulang</label>
+            <input id="planRetakeSksInput" type="number" min="0" max="24" value="0" class="w-full px-2.5 py-1.5 text-sm font-semibold rounded-lg border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-900/70 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 tabular-nums" />
+          </div>
+          <div>
+            <label for="planTargetIpsInput" class="block text-[11px] font-medium text-slate-500 dark:text-slate-400 mb-1">Target IPS</label>
+            <input id="planTargetIpsInput" type="number" step="0.05" min="0" max="4" value="3.50" class="w-full px-2.5 py-1.5 text-sm font-semibold rounded-lg border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-900/70 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 tabular-nums" />
+          </div>
+        </div>
+        <div id="plannerResultBox" class="rounded-xl p-3 bg-indigo-50 dark:bg-indigo-950/60 text-indigo-900 dark:text-indigo-200 text-xs leading-relaxed">
+          <!-- Diisi oleh JS -->
+        </div>
+      </div>
+
+      <!-- Kanan: Prediktor Nilai Quiz, ETS, EAS Selanjutnya -->
+      <div class="bg-white dark:bg-slate-800 rounded-2xl p-5 border border-slate-200 dark:border-slate-700 shadow-sm space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base font-bold text-slate-900 dark:text-white">Prediktor Nilai Quiz / ETS / EAS</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Hitung nilai minimal yang harus diraih di komponen yang belum diujikan</p>
+          </div>
+          <i data-lucide="sparkles" class="w-4 h-4 text-indigo-600 dark:text-indigo-400"></i>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div>
+            <label for="predictorCourseSelect" class="block text-[11px] font-medium text-slate-500 dark:text-slate-400 mb-1">Pilih Mata Kuliah</label>
+            <select id="predictorCourseSelect" class="w-full px-2.5 py-2 text-xs font-semibold rounded-lg border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-900/70 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 cursor-pointer">
+              <!-- Diisi oleh JS -->
+            </select>
+          </div>
+          <div>
+            <label for="predictorTargetGrade" class="block text-[11px] font-medium text-slate-500 dark:text-slate-400 mb-1">Target Indeks Akhir</label>
+            <select id="predictorTargetGrade" class="w-full px-2.5 py-2 text-xs font-semibold rounded-lg border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-900/70 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 cursor-pointer">
+              <!-- Diisi oleh JS -->
+            </select>
+          </div>
+        </div>
+
+        <div id="predictorStatusBox" class="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-900/40 p-3.5 space-y-2 text-xs">
+          <!-- Diisi oleh JS -->
+        </div>
+
+        <div id="predictorResultBox" class="rounded-xl p-3.5 bg-indigo-50 dark:bg-indigo-950/60 text-indigo-900 dark:text-indigo-200 text-xs leading-relaxed">
+          <!-- Diisi oleh JS -->
+        </div>
+      </div>
+    </section>
+
     <!-- Chart & Quick Info -->
     <section class="grid grid-cols-1 lg:grid-cols-3 gap-6">
       <div class="lg:col-span-2 bg-white dark:bg-slate-800 rounded-2xl p-5 border border-slate-200 dark:border-slate-700 shadow-sm">
@@ -232,8 +347,8 @@
       </div>
     </section>
 
-    <!-- Tabel Indeks Nilai -->
-    <section id="gradeIndexSection" aria-label="Indeks Nilai" class="bg-white dark:bg-slate-800 rounded-2xl p-5 border border-slate-200 dark:border-slate-700 shadow-sm">
+    <!-- Tabel Indeks Nilai (Expandable agar tidak memenuhi layar) -->
+    <section id="gradeIndexSection" aria-label="Indeks Nilai" class="hidden bg-white dark:bg-slate-800 rounded-2xl p-5 border border-slate-200 dark:border-slate-700 shadow-sm">
       <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
         <div>
           <h2 class="text-base font-bold text-slate-900 dark:text-white">Indeks &amp; Rentang Nilai</h2>
@@ -336,19 +451,39 @@
       </div>
 
       <!-- Form Konfigurasi Firebase -->
-      <div class="space-y-2">
-        <label for="firebaseConfigInput" class="block text-xs font-semibold text-slate-700">Konfigurasi Firebase (`firebaseConfig` JSON)</label>
-        <textarea id="firebaseConfigInput" rows="5" placeholder='{"apiKey": "...", "authDomain": "...", "projectId": "...", "appId": "..."}' class="w-full px-3 py-2 text-xs font-mono rounded-xl border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-700 dark:text-white focus:bg-white dark:focus:bg-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
-        <p id="cloudErrorMsg" class="hidden text-xs text-rose-600 font-medium"></p>
-        <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
-          <button id="btnClearFirebaseConfig" type="button" class="px-3 py-1.5 rounded-lg border border-rose-200 text-rose-700 hover:bg-rose-50 text-xs font-semibold transition cursor-pointer">
-            Putuskan Cloud
-          </button>
-          <button id="btnSaveFirebaseConfig" type="button" class="px-3.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition cursor-pointer">
-            Simpan &amp; Hubungkan
+      <!-- Akses Cepat Konfigurasi Tersimpan via PIN -->
+      <div class="rounded-xl border border-indigo-200 dark:border-indigo-800/70 bg-indigo-50/70 dark:bg-indigo-950/40 p-3.5 space-y-2">
+        <div class="flex items-center justify-between gap-2">
+          <label for="cloudPinInput" class="text-xs font-bold text-indigo-900 dark:text-indigo-200">Akses Cepat Cloud (Pakai PIN)</label>
+          <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-indigo-100 dark:bg-indigo-900/70 text-indigo-700 dark:text-indigo-200">Terkunci PIN</span>
+        </div>
+        <p class="text-[11px] text-indigo-800/80 dark:text-indigo-300">Masukkan PIN pribadi Anda untuk membuka konfigurasi Firebase tanpa perlu menempel JSON manual.</p>
+        <div class="flex items-center gap-2">
+          <input id="cloudPinInput" type="password" inputmode="numeric" maxlength="12" placeholder="Masukkan PIN..." class="w-full px-3 py-2 text-sm font-semibold tracking-widest rounded-lg border border-indigo-200 dark:border-indigo-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          <button id="btnUnlockCloudPin" type="button" class="shrink-0 px-3.5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition cursor-pointer">
+            Buka &amp; Hubungkan
           </button>
         </div>
+        <p id="cloudPinErrorMsg" class="hidden text-xs text-rose-600 dark:text-rose-400 font-medium"></p>
       </div>
+
+      <!-- Input JSON Manual (Opsional) -->
+      <details class="rounded-xl border border-slate-200 dark:border-slate-700 p-3">
+        <summary class="text-xs font-semibold text-slate-700 dark:text-slate-200 cursor-pointer select-none">Atau masukkan JSON Firebase manual</summary>
+        <div class="space-y-2 mt-2.5">
+          <label for="firebaseConfigInput" class="block text-xs font-semibold text-slate-700 dark:text-slate-300">Konfigurasi Firebase (`firebaseConfig` JSON)</label>
+          <textarea id="firebaseConfigInput" rows="4" placeholder='{"apiKey": "...", "authDomain": "...", "projectId": "...", "appId": "..."}' class="w-full px-3 py-2 text-xs font-mono rounded-xl border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-700 dark:text-white focus:bg-white dark:focus:bg-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+          <p id="cloudErrorMsg" class="hidden text-xs text-rose-600 font-medium"></p>
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+            <button id="btnClearFirebaseConfig" type="button" class="px-3 py-1.5 rounded-lg border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-950/50 text-xs font-semibold transition cursor-pointer">
+              Putuskan Cloud
+            </button>
+            <button id="btnSaveFirebaseConfig" type="button" class="px-3.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition cursor-pointer">
+              Simpan &amp; Hubungkan
+            </button>
+          </div>
+        </div>
+      </details>
 
       <!-- Panduan Ringkas -->
       <div class="rounded-xl bg-indigo-50/70 dark:bg-indigo-950/50 border border-indigo-100 dark:border-indigo-900 p-3.5 text-xs text-indigo-900 dark:text-indigo-200 space-y-1.5">
@@ -358,6 +493,51 @@
           <li>Tambahkan Web App di Project Settings dan salin objek <code>firebaseConfig</code> (format JSON) ke kotak di atas.</li>
           <li>Unggah file HTML ini ke hosting statis gratis (seperti Netlify Drop, Vercel, atau GitHub Pages) lalu buka URL-nya di HP dan laptop.</li>
         </ol>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Panduan Pengguna Baru (Guide) -->
+  <div id="guideModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
+    <div class="bg-white dark:bg-slate-800 rounded-2xl max-w-lg w-full p-5 sm:p-6 shadow-2xl border border-slate-200 dark:border-slate-700 space-y-4">
+      <div class="flex items-start justify-between gap-3">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center shrink-0">
+            <i data-lucide="compass" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <span id="guideStepBadge" class="text-[11px] font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">Langkah 1 dari 6</span>
+            <h3 id="guideStepTitle" class="text-base font-bold text-slate-900 dark:text-white">Selamat Datang di IPKuu!</h3>
+          </div>
+        </div>
+        <button id="guideCloseBtn" type="button" title="Tutup panduan" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 cursor-pointer">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <!-- Progress Bar -->
+      <div class="w-full h-1.5 bg-slate-100 dark:bg-slate-700 rounded-full overflow-hidden">
+        <div id="guideProgressBar" class="h-full bg-indigo-600 rounded-full transition-all duration-300" style="width: 16%"></div>
+      </div>
+
+      <!-- Isi Langkah -->
+      <div id="guideStepBody" class="rounded-xl bg-slate-50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-700 p-4 text-xs sm:text-sm text-slate-700 dark:text-slate-200 leading-relaxed space-y-2">
+        <!-- Diisi oleh JS -->
+      </div>
+
+      <!-- Navigasi -->
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+        <button id="guideSkipBtn" type="button" class="px-3 py-2 rounded-lg text-xs font-semibold text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 cursor-pointer">
+          Lewati Panduan
+        </button>
+        <div class="flex items-center gap-2">
+          <button id="guidePrevBtn" type="button" class="px-3.5 py-2 rounded-lg border border-slate-200 dark:border-slate-600 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 transition cursor-pointer">
+            Sebelumnya
+          </button>
+          <button id="guideNextBtn" type="button" class="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition cursor-pointer">
+            Selanjutnya
+          </button>
+        </div>
       </div>
     </div>
   </div>
@@ -372,6 +552,8 @@
     (function () {
       const STORAGE_KEY = 'kalkulator_ips_ipk_v1';
       const FIREBASE_CFG_KEY = 'kalkulator_ips_ipk_firebase_cfg_v1';
+      const CLOUD_PIN_HASH = 'b940b8bbe51f49a47eb796944f863bf7503361e47ebd47e797b9ef3ea757c6af';
+      const ENCRYPTED_FIREBASE_CFG = 'SRFTQFl8V0oQChJ2e0lTY0l0BX9WfnVcYUcDVHVZSnd1d0pAZElaf0BbdllVXVsPcQcQHBJWR0dadF9aU1pcEgoVW0NZRUUaBAsBVAMZVFpAVVJWQVZTQEAZUVxfEhwVQkFdWlVURnpWEgoVW0NZRUUaBAsBVAMVHhFBRF9FU1RXckVUWVZGEgoVW0NZRUUaBAsBVAMZVFpAVVJWQVZBRF9FU1RXHlFHQhEeEl1SQUBTV1lZVWBXXlRSQHpWEgoVAwYAAgkFBgEFAAABEB8QUUBHe1cQChIGCAIHAgIOAAcABwAHBAlFVVINCgMGAAVTCwJWCFRWAgVRAQNRCwJTVhJK';
 
       const GRADE_SCALES = {
         ab: [
@@ -597,13 +779,270 @@
         return fallback ? fallback.value : 0;
       }
 
+      function getMaxSksByIps(ips) {
+        if (ips >= 3.50) return 24;
+        if (ips >= 3.00) return 22;
+        if (ips >= 2.50) return 20;
+        return 18;
+      }
+
       function getPredikat(ipk, totalSks) {
         if (totalSks <= 0) return 'Belum ada data';
         if (ipk >= 3.51) return 'Dengan Pujian (Cum Laude)';
         if (ipk >= 3.01) return 'Sangat Memuaskan';
         if (ipk >= 2.76) return 'Memuaskan';
-        if (ipk >= 2.00) return 'Cukup';
-        return 'Perlu Perbaikan';
+        if (ipk >= 2.00) return 'Lulus Standar';
+        return 'Belum Lulus (< 2,00)';
+      }
+
+      function renderStudyPlanner(metrics) {
+        const activeStats = metrics.semesterStats.filter(s => s.sks > 0);
+        const lastStat = activeStats.length > 0 ? activeStats[activeStats.length - 1] : null;
+        const maxSks = lastStat ? getMaxSksByIps(lastStat.ips) : 24;
+        const pill = document.getElementById('plannerMaxSksPill');
+        if (pill) pill.textContent = `Jatah: ${maxSks} SKS`;
+
+        // 1. Deteksi Matkul Perlu Diulang
+        const threshold = document.getElementById('retakeThresholdSelect')?.value || 'DE';
+        const matchGrades = threshold === 'E' ? ['E'] : (threshold === 'DE' ? ['D', 'E'] : ['C', 'D', 'E']);
+        const retakeCandidates = [];
+        state.semesters.forEach(sem => {
+          sem.courses.forEach(c => {
+            const g = String(c.grade || '').toUpperCase();
+            if (matchGrades.includes(g)) {
+              retakeCandidates.push({
+                semName: sem.name,
+                name: c.name || 'Tanpa Nama',
+                sks: Math.max(0, Number(c.sks) || 0),
+                grade: g,
+                weight: getGradeWeight(g)
+              });
+            }
+          });
+        });
+
+        const retakeBox = document.getElementById('retakeListContainer');
+        if (retakeBox) {
+          if (retakeCandidates.length === 0) {
+            retakeBox.innerHTML = '<p class="text-emerald-700 dark:text-emerald-300 font-medium">Bagus! Tidak ada mata kuliah pada kategori nilai ini yang perlu diulang.</p>';
+          } else {
+            const totalRetakeSks = retakeCandidates.reduce((a, b) => a + b.sks, 0);
+            retakeBox.innerHTML = retakeCandidates.map(it => {
+              const gainIfAB = metrics.cumulativeSks > 0 ? ((it.sks * (3.5 - it.weight)) / metrics.cumulativeSks) : 0;
+              return `
+                <div class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+                  <div class="min-w-0">
+                    <span class="font-semibold text-slate-800 dark:text-slate-100 truncate block">${escapeHtml(it.name)}</span>
+                    <span class="text-[10px] text-slate-500 dark:text-slate-400">${escapeHtml(it.semName)} &bull; ${it.sks} SKS</span>
+                  </div>
+                  <div class="text-right shrink-0">
+                    <span class="px-1.5 py-0.5 rounded font-bold text-[11px] ${it.grade === 'E' ? 'bg-rose-100 dark:bg-rose-900/60 text-rose-700 dark:text-rose-200' : 'bg-amber-100 dark:bg-amber-900/60 text-amber-800 dark:text-amber-200'}">${it.grade}</span>
+                    <span class="block text-[10px] text-emerald-600 dark:text-emerald-400 font-semibold">+${gainIfAB.toFixed(2)} IPK jika AB</span>
+                  </div>
+                </div>
+              `;
+            }).join('') + `<p class="text-[11px] text-slate-500 dark:text-slate-400 pt-1">Total SKS terdeteksi: <strong>${totalRetakeSks} SKS</strong></p>`;
+          }
+        }
+
+        // 2. Kalkulasi Plan SKS Semester Depan
+        const newSks = Math.max(0, Number(document.getElementById('planNewSksInput')?.value) || 0);
+        const retakeSks = Math.max(0, Number(document.getElementById('planRetakeSksInput')?.value) || 0);
+        const targetIps = Math.min(4, Math.max(0, Number(document.getElementById('planTargetIpsInput')?.value) || 0));
+        const totalPlanSks = newSks + retakeSks;
+        const projectedTotalSks = metrics.cumulativeSks + newSks;
+        const projectedMutu = metrics.cumulativeMutu + (newSks * targetIps) + (retakeSks * Math.max(0, targetIps - 1.0));
+        const projectedIpk = projectedTotalSks > 0 ? Math.min(4.0, projectedMutu / projectedTotalSks) : 0;
+
+        const planBox = document.getElementById('plannerResultBox');
+        if (planBox) {
+          if (totalPlanSks > maxSks) {
+            planBox.className = 'rounded-xl p-3 bg-rose-50 dark:bg-rose-950/60 text-rose-800 dark:text-rose-200 text-xs leading-relaxed';
+            planBox.innerHTML = `Total rencana <strong>${totalPlanSks} SKS</strong> (${newSks} baru + ${retakeSks} ulang) <strong>melebihi batas ${maxSks} SKS</strong> dari IPS terakhir! Kurangi ${totalPlanSks - maxSks} SKS.`;
+          } else {
+            planBox.className = 'rounded-xl p-3 bg-indigo-50 dark:bg-indigo-950/60 text-indigo-900 dark:text-indigo-200 text-xs leading-relaxed';
+            planBox.innerHTML = `Total ambil: <strong>${totalPlanSks} / ${maxSks} SKS</strong> (${newSks} SKS baru + ${retakeSks} SKS ulang). Jika IPS semester depan <strong>${targetIps.toFixed(2)}</strong>, perkiraan IPK menjadi <strong class="text-sm tabular-nums">${projectedIpk.toFixed(2)}</strong> (Total ${projectedTotalSks} SKS).`;
+          }
+        }
+      }
+
+      function renderScorePredictor() {
+        const courseSelect = document.getElementById('predictorCourseSelect');
+        const gradeSelect = document.getElementById('predictorTargetGrade');
+        if (!courseSelect || !gradeSelect) return;
+
+        const prevCourseVal = courseSelect.value;
+        const prevGradeVal = gradeSelect.value;
+
+        const allCourses = [];
+        state.semesters.forEach(sem => {
+          sem.courses.forEach(c => {
+            allCourses.push({ semId: sem.id, semName: sem.name, course: c });
+          });
+        });
+
+        courseSelect.innerHTML = allCourses.length > 0
+          ? allCourses.map(it => `<option value="${it.semId}::${it.course.id}">${escapeHtml(it.course.name || 'Matkul')} (${escapeHtml(it.semName)})</option>`).join('')
+          : '<option value="">Belum ada mata kuliah</option>';
+
+        if (prevCourseVal && Array.from(courseSelect.options).some(o => o.value === prevCourseVal)) {
+          courseSelect.value = prevCourseVal;
+        } else if (allCourses.length > 0) {
+          // Default pilih matkul pertama yang komponennya terbuka atau yang belum lengkap
+          const preferred = allCourses.find(it => it.course.showComponents) || allCourses[allCourses.length - 1];
+          if (preferred) courseSelect.value = `${preferred.semId}::${preferred.course.id}`;
+        }
+
+        const scaleList = GRADE_SCALES[state.scale] || GRADE_SCALES.ab;
+        gradeSelect.innerHTML = scaleList
+          .filter(g => g.min > 0)
+          .map(g => `<option value="${g.label}">${g.label} (&ge; ${g.min} &bull; ${g.sebutan})</option>`)
+          .join('');
+        if (prevGradeVal && Array.from(gradeSelect.options).some(o => o.value === prevGradeVal)) {
+          gradeSelect.value = prevGradeVal;
+        } else {
+          const defaultTarget = scaleList.find(g => g.label === 'AB') || scaleList[0];
+          if (defaultTarget) gradeSelect.value = defaultTarget.label;
+        }
+
+        const statusBox = document.getElementById('predictorStatusBox');
+        const resultBox = document.getElementById('predictorResultBox');
+        const selVal = courseSelect.value;
+        if (!selVal || !selVal.includes('::')) {
+          statusBox.innerHTML = '<p class="text-slate-500 dark:text-slate-400">Tambahkan mata kuliah terlebih dahulu untuk memakai prediktor.</p>';
+          resultBox.innerHTML = 'Belum ada data komponen.';
+          return;
+        }
+
+        const [sId, cId] = selVal.split('::');
+        const semObj = state.semesters.find(s => s.id === sId);
+        const courseObj = semObj ? semObj.courses.find(c => c.id === cId) : null;
+        if (!courseObj) return;
+
+        const comp = ensureComponents(courseObj);
+        const targetGradeInfo = scaleList.find(g => g.label === gradeSelect.value) || scaleList[0];
+        const targetScoreMin = targetGradeInfo ? targetGradeInfo.min : 76;
+
+        const compList = [
+          { name: 'Tugas (Rata-rata)', score: computeListAverage(comp.tugas.items), weight: Math.max(0, Number(comp.tugas.weight) || 0) },
+          ...comp.quiz.items.map((q, i) => ({
+            name: q.name || ('Quiz ' + (i + 1)),
+            score: q.score === '' || q.score === null || q.score === undefined ? null : Math.max(0, Math.min(100, Number(q.score) || 0)),
+            weight: Math.max(0, Number(q.weight) || 0)
+          })),
+          { name: 'ETS', score: comp.ets.score === '' || comp.ets.score === null || comp.ets.score === undefined ? null : Math.max(0, Math.min(100, Number(comp.ets.score) || 0)), weight: Math.max(0, Number(comp.ets.weight) || 0) },
+          { name: 'EAS', score: comp.eas.score === '' || comp.eas.score === null || comp.eas.score === undefined ? null : Math.max(0, Math.min(100, Number(comp.eas.score) || 0)), weight: Math.max(0, Number(comp.eas.weight) || 0) }
+        ];
+
+        const filledItems = compList.filter(it => it.score !== null);
+        const missingItems = compList.filter(it => it.score === null);
+        const earnedPoints = filledItems.reduce((acc, it) => acc + it.score * (it.weight / 100), 0);
+        const missingWeight = missingItems.reduce((acc, it) => acc + it.weight, 0);
+
+        statusBox.innerHTML = `
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="font-bold text-slate-800 dark:text-slate-100">Komponen Terisi (${filledItems.length}/${compList.length})</span>
+            <span class="font-semibold text-indigo-600 dark:text-indigo-400 tabular-nums">Poin Terkumpul: ${earnedPoints.toFixed(2)} / ${targetScoreMin}</span>
+          </div>
+          <div class="flex flex-wrap gap-1.5">
+            ${compList.map(it => `
+              <span class="px-2 py-0.5 rounded-md text-[11px] font-semibold ${it.score !== null ? 'bg-emerald-100 dark:bg-emerald-900/50 text-emerald-800 dark:text-emerald-200' : 'bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300'}">
+                ${escapeHtml(it.name)} (${it.weight}%): ${it.score !== null ? it.score.toFixed(1) : 'Belum'}
+              </span>
+            `).join('')}
+          </div>
+        `;
+
+        if (missingItems.length === 0) {
+          const finalLabel = scoreToGradeLabel(earnedPoints) || courseObj.grade;
+          resultBox.className = 'rounded-xl p-3.5 bg-emerald-50 dark:bg-emerald-950/60 text-emerald-900 dark:text-emerald-200 text-xs leading-relaxed';
+          resultBox.innerHTML = `Semua komponen sudah terisi! Total nilai akhir Anda <strong>${earnedPoints.toFixed(2)}</strong> (Indeks <strong>${finalLabel}</strong>).`;
+        } else if (missingWeight <= 0) {
+          resultBox.className = 'rounded-xl p-3.5 bg-amber-50 dark:bg-amber-950/60 text-amber-900 dark:text-amber-200 text-xs leading-relaxed';
+          resultBox.innerHTML = `Bobot komponen yang tersisa masih <strong>0%</strong>. Buka <strong>Rincian</strong> matkul ini untuk mengatur persentase bobotnya.`;
+        } else {
+          const neededPoints = targetScoreMin - earnedPoints;
+          const requiredAvg = neededPoints / (missingWeight / 100);
+          const missingNames = missingItems.map(it => it.name).join(', ');
+          if (requiredAvg <= 0) {
+            resultBox.className = 'rounded-xl p-3.5 bg-emerald-50 dark:bg-emerald-950/60 text-emerald-900 dark:text-emerald-200 text-xs leading-relaxed';
+            resultBox.innerHTML = `Aman! Target <strong>${targetGradeInfo.label} (&ge; ${targetScoreMin})</strong> sudah terlampaui dari poin yang terkumpul (${earnedPoints.toFixed(2)}).`;
+          } else if (requiredAvg > 100) {
+            resultBox.className = 'rounded-xl p-3.5 bg-rose-50 dark:bg-rose-950/60 text-rose-900 dark:text-rose-200 text-xs leading-relaxed';
+            resultBox.innerHTML = `Untuk dapat <strong>${targetGradeInfo.label} (&ge; ${targetScoreMin})</strong>, sisa komponen (<strong>${escapeHtml(missingNames)}</strong>, total bobot ${missingWeight}%) butuh rata-rata <strong class="tabular-nums">${requiredAvg.toFixed(1)}</strong> (&gt; 100). Coba turunkan target indeks.`;
+          } else {
+            resultBox.className = 'rounded-xl p-3.5 bg-indigo-50 dark:bg-indigo-950/60 text-indigo-900 dark:text-indigo-200 text-xs leading-relaxed';
+            resultBox.innerHTML = `Untuk meraih indeks <strong>${targetGradeInfo.label} (&ge; ${targetScoreMin})</strong>, Anda harus mendapat rata-rata minimal <strong class="text-sm tabular-nums">${requiredAvg.toFixed(1)}</strong> pada komponen tersisa: <strong>${escapeHtml(missingNames)}</strong> (bobot ${missingWeight}%).`;
+          }
+        }
+      }
+
+      function updateItsStatus(metrics) {
+        // 1. Tahap Persiapan (2 semester pertama)
+        const prepSems = state.semesters.slice(0, 2);
+        let prepSks = 0;
+        let prepMutu = 0;
+        let prepHasE = false;
+        let prepSksNoE = 0;
+        prepSems.forEach(s => {
+          s.courses.forEach(c => {
+            const sks = Math.max(0, Number(c.sks) || 0);
+            const w = getGradeWeight(c.grade);
+            prepSks += sks;
+            prepMutu += sks * w;
+            if (String(c.grade).toUpperCase() === 'E') {
+              prepHasE = true;
+            } else {
+              prepSksNoE += sks;
+            }
+          });
+        });
+        const prepIpk = prepSks > 0 ? prepMutu / prepSks : 0;
+        const prepBadge = document.getElementById('itsPrepBadge');
+        const prepDesc = document.getElementById('itsPrepDesc');
+        if (prepSks === 0) {
+          prepBadge.textContent = 'Belum ada';
+          prepDesc.innerHTML = '<strong>Persiapan (Sem 1–2):</strong> IPK &ge;2,00 tanpa E (min. 18/36 SKS).';
+        } else if (prepIpk >= 2.00 && !prepHasE && prepSksNoE >= 18) {
+          prepBadge.textContent = `Memenuhi (${prepIpk.toFixed(2)})`;
+          prepDesc.innerHTML = `<strong>Persiapan:</strong> ${prepSks} SKS tanpa E (IPK ${prepIpk.toFixed(2)}).`;
+        } else {
+          prepBadge.textContent = prepHasE ? 'Ada E' : `Cek (${prepIpk.toFixed(2)})`;
+          prepDesc.innerHTML = `<strong>Persiapan:</strong> ${prepSksNoE} SKS tanpa E (IPK ${prepIpk.toFixed(2)}), wajib &ge;18 SKS &amp; IPK &ge;2,00.`;
+        }
+
+        // 2. Batas SKS Semester Berikutnya berdasarkan IPS semester aktif terakhir
+        const activeStats = metrics.semesterStats.filter(s => s.sks > 0);
+        const lastStat = activeStats.length > 0 ? activeStats[activeStats.length - 1] : null;
+        const nextSksBadge = document.getElementById('itsNextSksBadge');
+        const nextSksDesc = document.getElementById('itsNextSksDesc');
+        if (!lastStat) {
+          nextSksBadge.textContent = 'Paket 36 SKS';
+          nextSksDesc.innerHTML = '<strong>Jatah SKS/IPS:</strong> &ge;3,50 (24) &bull; 3,00–3,49 (22) &bull; 2,50–2,99 (20) &bull; &lt;2,50 (18 SKS).';
+        } else {
+          const maxSks = getMaxSksByIps(lastStat.ips);
+          nextSksBadge.textContent = `Maks ${maxSks} SKS`;
+          nextSksDesc.innerHTML = `<strong>Jatah SKS/IPS:</strong> &ge;3,50 (24) &bull; 3,00–3,49 (22) &bull; 2,50–2,99 (20) &bull; &lt;2,50 (18). IPS terakhir ${lastStat.ips.toFixed(2)} &rarr; ${maxSks} SKS.`;
+        }
+
+        // 3. Cek Kelulusan S1 ITS
+        const hasAnyE = state.semesters.some(s => s.courses.some(c => String(c.grade).toUpperCase() === 'E'));
+        const gradBadge = document.getElementById('itsGradBadge');
+        const gradDesc = document.getElementById('itsGradDesc');
+        const targetSks = Math.max(1, Number(state.targetTotalSks) || 144);
+        const semCount = state.semesters.length;
+
+        if (metrics.cumulativeSks >= targetSks && metrics.totalIpk >= 2.00 && !hasAnyE && semCount <= 14) {
+          gradBadge.textContent = 'Siap Lulus';
+          gradDesc.innerHTML = `<strong>Lulus:</strong> ${metrics.cumulativeSks}/${targetSks} SKS &amp; IPK ${metrics.totalIpk.toFixed(2)} terpenuhi (lengkapi SKEM &amp; B. Asing).`;
+        } else if (semCount > 14) {
+          gradBadge.textContent = '> 14 Sem';
+          gradDesc.innerHTML = '<strong>Lulus:</strong> Melebihi batas maksimal 14 semester (7 tahun).';
+        } else {
+          const kurangSks = Math.max(0, targetSks - metrics.cumulativeSks);
+          gradBadge.textContent = `-${kurangSks} SKS`;
+          gradDesc.innerHTML = `<strong>Lulus:</strong> 144 SKS (126 Wajib + 18 RMK), IPK &ge;2,00${hasAnyE ? ', ada E' : ''}, SKEM &amp; B. Asing.`;
+        }
       }
 
       function computeMetrics() {
@@ -686,18 +1125,29 @@
           targetBox.className = 'mt-3 px-2.5 py-1.5 rounded-lg bg-indigo-50 dark:bg-indigo-950/60 text-indigo-800 dark:text-indigo-200 text-xs font-medium';
           targetBox.innerHTML = `Butuh IPS rata-rata: <strong class="tabular-nums">${neededIps.toFixed(2)}</strong> di ${remSks} SKS sisa`;
         }
+        updateItsStatus(metrics);
       }
 
       function renderChart(metrics) {
         const ctx = document.getElementById('gpaChart').getContext('2d');
-        const labels = metrics.semesterStats.map(s => s.name);
-        const ipsData = metrics.semesterStats.map(s => Number(s.ips.toFixed(2)));
-        const ipkData = metrics.semesterStats.map(s => Number(s.ipkUntilHere.toFixed(2)));
+        const activeStats = metrics.semesterStats.filter(s => s.sks > 0);
+        const labels = activeStats.map(s => s.name);
+        const ipsData = activeStats.map(s => Number(s.ips.toFixed(2)));
+        const ipkData = activeStats.map(s => Number(s.ipkUntilHere.toFixed(2)));
+
+        const allVals = [...ipsData, ...ipkData];
+        const minVal = allVals.length > 0 ? Math.min(...allVals) : 0;
+        const yMin = allVals.length > 0 ? Math.max(0, Math.floor((minVal - 0.35) * 2) / 2) : 0;
+        const isDark = document.documentElement.classList.contains('dark');
 
         if (gpaChartInstance) {
           gpaChartInstance.data.labels = labels;
           gpaChartInstance.data.datasets[0].data = ipsData;
           gpaChartInstance.data.datasets[1].data = ipkData;
+          gpaChartInstance.options.scales.y.min = yMin;
+          gpaChartInstance.options.scales.y.ticks.color = isDark ? '#94a3b8' : '#64748b';
+          gpaChartInstance.options.scales.x.ticks.color = isDark ? '#94a3b8' : '#64748b';
+          gpaChartInstance.options.scales.y.grid.color = isDark ? 'rgba(148, 163, 184, 0.2)' : 'rgba(148, 163, 184, 0.15)';
           gpaChartInstance.update();
           return;
         }
@@ -711,24 +1161,26 @@
                 label: 'IPS Semester',
                 data: ipsData,
                 borderColor: '#4f46e5',
-                backgroundColor: 'rgba(79, 70, 229, 0.12)',
+                backgroundColor: 'rgba(79, 70, 229, 0.14)',
                 borderWidth: 2.5,
                 tension: 0.3,
                 fill: true,
-                pointRadius: 4,
-                pointHoverRadius: 6
+                pointRadius: 5,
+                pointHoverRadius: 7,
+                pointBackgroundColor: '#4f46e5'
               },
               {
                 label: 'IPK Kumulatif',
                 data: ipkData,
                 borderColor: '#10b981',
-                backgroundColor: 'rgba(16, 185, 129, 0.05)',
+                backgroundColor: 'rgba(16, 185, 129, 0.08)',
                 borderWidth: 2.5,
                 borderDash: [5, 4],
                 tension: 0.3,
                 fill: false,
-                pointRadius: 4,
-                pointHoverRadius: 6
+                pointRadius: 5,
+                pointHoverRadius: 7,
+                pointBackgroundColor: '#10b981'
               }
             ]
           },
@@ -738,12 +1190,13 @@
             interaction: { mode: 'index', intersect: false },
             scales: {
               y: {
-                min: 0,
+                min: yMin,
                 max: 4.0,
-                ticks: { stepSize: 0.5 },
-                grid: { color: 'rgba(148, 163, 184, 0.15)' }
+                ticks: { stepSize: 0.25, color: isDark ? '#94a3b8' : '#64748b' },
+                grid: { color: isDark ? 'rgba(148, 163, 184, 0.2)' : 'rgba(148, 163, 184, 0.15)' }
               },
               x: {
+                ticks: { color: isDark ? '#94a3b8' : '#64748b' },
                 grid: { display: false }
               }
             },
@@ -1036,12 +1489,16 @@
 
               <!-- Footer Semester -->
               <div class="px-5 py-3 bg-slate-50/50 dark:bg-slate-900/30 border-t border-slate-100 dark:border-slate-700 flex flex-wrap items-center justify-between gap-2">
-                <button type="button" data-action="add-course" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-50 dark:bg-indigo-900/50 hover:bg-indigo-100 dark:hover:bg-indigo-800/70 text-indigo-700 dark:text-indigo-200 text-xs font-semibold transition cursor-pointer">
-                  <i data-lucide="plus" class="w-3.5 h-3.5"></i>
-                  <span>Tambah Mata Kuliah</span>
-                </button>
+                <div class="flex flex-wrap items-center gap-2">
+                  <button type="button" data-action="add-course" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-50 dark:bg-indigo-900/50 hover:bg-indigo-100 dark:hover:bg-indigo-800/70 text-indigo-700 dark:text-indigo-200 text-xs font-semibold transition cursor-pointer">
+                    <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                    <span>Tambah Mata Kuliah</span>
+                  </button>
+                  ${stat.sks > 0 ? `<span class="text-[11px] font-semibold px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200 tabular-nums">Jatah sem depan: maks ${getMaxSksByIps(stat.ips)} SKS</span>` : ''}
+                  ${index >= 2 && metrics.semesterStats[index - 1].sks > 0 && stat.sks > getMaxSksByIps(metrics.semesterStats[index - 1].ips) ? `<span class="text-[11px] font-semibold px-2 py-1 rounded-lg bg-rose-100 dark:bg-rose-900/60 text-rose-700 dark:text-rose-200">Melebihi batas ${getMaxSksByIps(metrics.semesterStats[index - 1].ips)} SKS!</span>` : ''}
+                </div>
                 <span class="text-xs text-slate-500 dark:text-slate-400 tabular-nums">
-                  Perkiraan IPK s/d semester ini: <strong class="text-emerald-600">${stat.ipkUntilHere.toFixed(2)}</strong>
+                  Perkiraan IPK s/d semester ini: <strong class="text-emerald-600 dark:text-emerald-400">${stat.ipkUntilHere.toFixed(2)}</strong>
                 </span>
               </div>
             </article>
@@ -1052,8 +1509,13 @@
       function renderGradeIndex() {
         const tbody = document.getElementById('gradeIndexTableBody');
         const badge = document.getElementById('indexScaleBadge');
+        const compactNote = document.getElementById('gradeIndexCompactNote');
         const scaleList = GRADE_SCALES[state.scale] || GRADE_SCALES.ab;
         badge.textContent = state.scale === 'plusminus' ? 'Skala Plus/Minus' : 'Skala Standar';
+        if (compactNote) {
+          compactNote.innerHTML = '<strong class="text-slate-700 dark:text-slate-200 mr-1">Indeks (' + badge.textContent + '):</strong>' +
+            scaleList.map(g => `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-700/80 text-slate-700 dark:text-slate-200 tabular-nums"><strong>${escapeHtml(g.label)}</strong> ${g.value.toFixed(1).replace('.', ',')} <span class="text-slate-400 dark:text-slate-400">(${escapeHtml(g.range)})</span></span>`).join('');
+        }
         tbody.innerHTML = scaleList.map(g => `
           <tr class="hover:bg-slate-50/70 dark:hover:bg-slate-700/50 transition">
             <td class="py-2.5 pr-4 font-bold text-slate-900 dark:text-white">${escapeHtml(g.label)}</td>
@@ -1166,6 +1628,8 @@
         }
         const metrics = computeMetrics();
         renderSummary(metrics);
+        renderStudyPlanner(metrics);
+        renderScorePredictor();
         renderChart(metrics);
         renderOverviewList(metrics);
         renderGradeIndex();
@@ -1211,16 +1675,30 @@
         renderSummary(computeMetrics());
       });
 
+      document.getElementById('retakeThresholdSelect').addEventListener('change', () => renderStudyPlanner(computeMetrics()));
+      ['planNewSksInput', 'planRetakeSksInput', 'planTargetIpsInput'].forEach(id => {
+        document.getElementById(id).addEventListener('input', () => renderStudyPlanner(computeMetrics()));
+      });
+      document.getElementById('predictorCourseSelect').addEventListener('change', renderScorePredictor);
+      document.getElementById('predictorTargetGrade').addEventListener('change', renderScorePredictor);
+
       document.getElementById('remainingSksInput').addEventListener('input', (e) => {
         state.remainingSks = Number(e.target.value) || 1;
         saveState();
         renderSummary(computeMetrics());
       });
 
-      document.getElementById('btnShowIndex').addEventListener('click', () => {
+      function toggleGradeIndexTable(forceOpen = false) {
         const el = document.getElementById('gradeIndexSection');
-        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      });
+        const btn = document.getElementById('btnToggleGradeIndex');
+        if (!el) return;
+        const willShow = forceOpen ? true : el.classList.contains('hidden');
+        el.classList.toggle('hidden', !willShow);
+        if (btn) btn.textContent = willShow ? 'Sembunyikan Tabel Indeks' : 'Lihat Tabel Indeks Lengkap';
+        if (willShow) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+      document.getElementById('btnShowIndex').addEventListener('click', () => toggleGradeIndexTable(true));
+      document.getElementById('btnToggleGradeIndex').addEventListener('click', () => toggleGradeIndexTable(false));
       document.getElementById('btnAddSemesterTop').addEventListener('click', addSemester);
       document.getElementById('btnAddSemesterBottom').addEventListener('click', addSemester);
 
@@ -1377,6 +1855,7 @@
           const metrics = computeMetrics();
           renderOverviewList(metrics);
           renderChart(metrics);
+          renderScorePredictor();
           return;
         }
 
@@ -1440,6 +1919,8 @@
           saveState();
           const metrics = computeMetrics();
           renderSummary(metrics);
+          renderStudyPlanner(metrics);
+          renderScorePredictor();
           renderChart(metrics);
           renderOverviewList(metrics);
           const semIdx = state.semesters.findIndex(s => s.id === semId);
@@ -1493,6 +1974,8 @@
         if (field === 'name') {
           course.name = target.value;
           saveState();
+          renderScorePredictor();
+          renderStudyPlanner(computeMetrics());
         } else if (field === 'score') {
           const rawVal = target.value.trim();
           if (rawVal === '') {
@@ -1511,6 +1994,8 @@
           saveState();
           const metrics = computeMetrics();
           renderSummary(metrics);
+          renderStudyPlanner(metrics);
+          renderScorePredictor();
           renderChart(metrics);
           renderOverviewList(metrics);
           const weight = getGradeWeight(course.grade);
@@ -1533,6 +2018,8 @@
           saveState();
           const metrics = computeMetrics();
           renderSummary(metrics);
+          renderStudyPlanner(metrics);
+          renderScorePredictor();
           renderChart(metrics);
           renderOverviewList(metrics);
           // Perbarui angka mutu pada baris dan header semester tanpa kehilangan fokus input
@@ -1666,6 +2153,61 @@
         cloudModal.classList.remove('flex');
       });
 
+      async function sha256Hex(str) {
+        if (window.crypto && window.crypto.subtle) {
+          const buf = await window.crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
+          return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+        }
+        return null;
+      }
+
+      function decodeConfigWithPin(pinStr) {
+        const bin = atob(ENCRYPTED_FIREBASE_CFG);
+        const keyBytes = new TextEncoder().encode(pinStr);
+        const out = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) {
+          out[i] = bin.charCodeAt(i) ^ keyBytes[i % keyBytes.length];
+        }
+        return new TextDecoder().decode(out);
+      }
+
+      async function handleUnlockPin() {
+        const pinInput = document.getElementById('cloudPinInput');
+        const pinErr = document.getElementById('cloudPinErrorMsg');
+        pinErr.classList.add('hidden');
+        const pinVal = (pinInput.value || '').trim();
+        if (!pinVal) {
+          pinErr.textContent = 'Masukkan PIN terlebih dahulu.';
+          pinErr.classList.remove('hidden');
+          return;
+        }
+        try {
+          const hash = await sha256Hex(pinVal);
+          if (hash && hash !== CLOUD_PIN_HASH) {
+            throw new Error('PIN salah.');
+          }
+          const decodedStr = decodeConfigWithPin(pinVal);
+          const parsed = JSON.parse(decodedStr);
+          if (!parsed.apiKey || !parsed.projectId) throw new Error('PIN salah.');
+          try { localStorage.setItem(FIREBASE_CFG_KEY, JSON.stringify(parsed, null, 2)); } catch (e) {}
+          document.getElementById('firebaseConfigInput').value = JSON.stringify(parsed, null, 2);
+          pinInput.value = '';
+          initFirebaseFromStoredConfig();
+          showToast('Cloud berhasil dibuka dengan PIN!');
+        } catch (err) {
+          pinErr.textContent = 'PIN salah. Periksa kembali PIN Anda.';
+          pinErr.classList.remove('hidden');
+        }
+      }
+
+      document.getElementById('btnUnlockCloudPin').addEventListener('click', handleUnlockPin);
+      document.getElementById('cloudPinInput').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          handleUnlockPin();
+        }
+      });
+
       document.getElementById('btnSaveFirebaseConfig').addEventListener('click', () => {
         const errEl = document.getElementById('cloudErrorMsg');
         errEl.classList.add('hidden');
@@ -1675,6 +2217,11 @@
           if (!parsed.apiKey || !parsed.projectId) throw new Error('Config harus memiliki apiKey dan projectId.');
           try { localStorage.setItem(FIREBASE_CFG_KEY, JSON.stringify(parsed, null, 2)); } catch (e) {}
           initFirebaseFromStoredConfig();
+      try {
+        if (!localStorage.getItem(GUIDE_SEEN_KEY)) {
+          openGuide(0);
+        }
+      } catch (e) {}
           showToast('Konfigurasi cloud disimpan');
         } catch (e) {
           errEl.textContent = e.message || 'JSON tidak valid. Pastikan hanya menempel objek JSON.';
@@ -1752,6 +2299,109 @@
           e.target.value = '';
         };
         reader.readAsText(file);
+      });
+      const GUIDE_SEEN_KEY = 'kalkulator_ips_ipk_guide_seen_v1';
+
+      const GUIDE_STEPS = [
+        {
+          title: 'Selamat Datang di IPKuu!',
+          targetId: 'summaryIpk',
+          body: `
+            <p><strong>IPKuu</strong> membantu Anda menghitung <strong>IPS tiap semester</strong>, melihat <strong>proyeksi IPK kumulatif</strong>, dan memantau kelulusan sesuai aturan <strong>S1 Teknik Informatika ITS (144 SKS)</strong>.</p>
+            <p>Saat pertama kali dibuka, aplikasi menampilkan <strong>3 semester contoh</strong> agar Anda bisa langsung mencoba. Klik <strong>Kosongkan</strong> di menu atas kapan saja jika ingin mulai dari nol.</p>
+          `
+        },
+        {
+          title: 'Isi Nilai, Tugas, Quiz, ETS & EAS',
+          targetId: 'semestersContainer',
+          body: `
+            <p>Pada setiap mata kuliah, Anda bisa langsung mengisi <strong>SKS</strong> dan <strong>Nilai Angka (0–100)</strong> atau memilih <strong>Indeks Huruf</strong>.</p>
+            <p>Punya komponen nilai terpisah? Klik tombol <strong>Rincian</strong> di baris mata kuliah untuk mengisi <strong>Tugas</strong> (bisa lebih dari 1), <strong>Quiz 1, 2, dst.</strong> (dengan bobot % masing-masing), <strong>ETS</strong>, dan <strong>EAS</strong>. Nilai akhirnya otomatis terhubung ke IPS!</p>
+          `
+        },
+        {
+          title: 'Cek Evaluasi Akademik & Jatah SKS ITS',
+          targetId: 'itsStatusSection',
+          body: `
+            <p>Panel <strong>Evaluasi &amp; Aturan Akademik ITS</strong> memantau otomatis 3 hal penting:</p>
+            <ul class="list-disc list-inside space-y-1">
+              <li><strong>Tahap Persiapan (Sem 1–2):</strong> Cek syarat IPK &ge; 2,00 tanpa nilai E.</li>
+              <li><strong>Batas SKS Semester Depan:</strong> Otomatis dihitung dari IPS terakhir (24, 22, 20, atau 18 SKS).</li>
+              <li><strong>Cek Kelulusan:</strong> Progres menuju 144 SKS (126 Wajib + 18 RMK).</li>
+            </ul>
+          `
+        },
+        {
+          title: 'Perencana SKS & Prediktor Nilai',
+          targetId: 'studyPlannerSection',
+          body: `
+            <p>Gunakan <strong>Perencana SKS &amp; Matkul Ulang</strong> untuk mendeteksi mata kuliah bernilai rendah (E/D/C) dan menyimulasikan SKS baru + SKS ulang semester depan.</p>
+            <p>Di sebelahnya, <strong>Prediktor Nilai Quiz / ETS / EAS</strong> langsung menghitung rata-rata nilai minimal yang harus Anda raih pada ujian yang tersisa untuk mencapai target indeks (misal <strong>AB</strong> atau <strong>A</strong>).</p>
+          `
+        },
+        {
+          title: 'Sinkronisasi Cloud & Backup Data',
+          targetId: 'btnCloudSync',
+          body: `
+            <p>Data Anda otomatis tersimpan di browser perangkat ini. Jika ingin sinkron otomatis antara <strong>HP dan laptop</strong>, klik tombol <strong>Cloud: Lokal</strong> di atas untuk menghubungkan akun Google &amp; Firebase Anda.</p>
+            <p>Anda juga bisa memakai tombol <strong>Ekspor</strong> dan <strong>Impor (.json)</strong> untuk memindahkan data secara manual.</p>
+          `
+        },
+        {
+          title: 'Mode Gelap & Ikon Aplikasi di HP',
+          targetId: 'btnThemeToggle',
+          body: `
+            <p>Gunakan tombol <strong>Gelap / Terang</strong> di header untuk kenyamanan mata Anda, dan tombol <strong>Menu</strong> jika membuka dari layar HP.</p>
+            <p><strong>Tips:</strong> Di browser HP (Chrome/Safari), pilih <strong>Tambahkan ke Layar Utama (Add to Home Screen)</strong> agar IPKuu muncul sebagai ikon aplikasi berlogo naga di layar HP Anda!</p>
+          `
+        }
+      ];
+
+      let currentGuideStep = 0;
+      const guideModal = document.getElementById('guideModal');
+
+      function renderGuideStep() {
+        const step = GUIDE_STEPS[currentGuideStep];
+        document.getElementById('guideStepBadge').textContent = `Langkah ${currentGuideStep + 1} dari ${GUIDE_STEPS.length}`;
+        document.getElementById('guideStepTitle').textContent = step.title;
+        document.getElementById('guideStepBody').innerHTML = step.body;
+        document.getElementById('guideProgressBar').style.width = `${Math.round(((currentGuideStep + 1) / GUIDE_STEPS.length) * 100)}%`;
+
+        const prevBtn = document.getElementById('guidePrevBtn');
+        const nextBtn = document.getElementById('guideNextBtn');
+        prevBtn.classList.toggle('hidden', currentGuideStep === 0);
+        nextBtn.textContent = currentGuideStep === GUIDE_STEPS.length - 1 ? 'Mulai Pakai!' : 'Selanjutnya';
+      }
+
+      function openGuide(startIndex = 0) {
+        currentGuideStep = startIndex;
+        renderGuideStep();
+        guideModal.classList.remove('hidden');
+        guideModal.classList.add('flex');
+      }
+
+      function closeGuide() {
+        guideModal.classList.add('hidden');
+        guideModal.classList.remove('flex');
+        try { localStorage.setItem(GUIDE_SEEN_KEY, '1'); } catch (e) {}
+      }
+
+      document.getElementById('btnOpenGuide').addEventListener('click', () => openGuide(0));
+      document.getElementById('guideCloseBtn').addEventListener('click', closeGuide);
+      document.getElementById('guideSkipBtn').addEventListener('click', closeGuide);
+      document.getElementById('guidePrevBtn').addEventListener('click', () => {
+        if (currentGuideStep > 0) {
+          currentGuideStep -= 1;
+          renderGuideStep();
+        }
+      });
+      document.getElementById('guideNextBtn').addEventListener('click', () => {
+        if (currentGuideStep < GUIDE_STEPS.length - 1) {
+          currentGuideStep += 1;
+          renderGuideStep();
+        } else {
+          closeGuide();
+        }
       });
 
       const THEME_KEY = 'kalkulator_ips_ipk_theme_v1';
