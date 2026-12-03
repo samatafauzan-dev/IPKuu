@@ -736,7 +736,7 @@
             } catch (err) {
               updateCloudUi('error', err && err.message ? err.message : 'Gagal menulis ke Firestore');
             }
-          }, 500);
+          }, 1200);
         }
       }
 
@@ -2108,19 +2108,48 @@
             }
             if (currentUser) {
               updateCloudUi('synced');
+              let pendingRemoteState = null;
+              function applyRemoteStateSafe(remoteState) {
+                isApplyingRemote = true;
+                state = remoteState;
+                try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+                renderAll();
+                isApplyingRemote = false;
+                updateCloudUi('synced', 'Tersinkron otomatis dari cloud');
+              }
+
+              document.addEventListener('focusout', () => {
+                if (pendingRemoteState) {
+                  setTimeout(() => {
+                    const activeTag = document.activeElement ? document.activeElement.tagName : '';
+                    if (!['INPUT', 'TEXTAREA', 'SELECT'].includes(activeTag) && pendingRemoteState) {
+                      const toApply = pendingRemoteState;
+                      pendingRemoteState = null;
+                      applyRemoteStateSafe(toApply);
+                    }
+                  }, 150);
+                }
+              });
+
               unsubscribeSnapshot = fbDb.collection('ipk_users').doc(currentUser.uid).onSnapshot((doc) => {
+                if (doc.metadata && doc.metadata.hasPendingWrites) return;
                 if (doc.exists) {
                   const data = doc.data();
                   if (data && data.payload) {
                     try {
+                      // Abaikan jika payload cloud sama persis dengan state lokal saat ini (mencegah re-render yang menutup keyboard HP)
+                      if (data.payload === JSON.stringify(state)) {
+                        updateCloudUi('synced', 'Tersinkron otomatis dari cloud');
+                        return;
+                      }
                       const remoteState = JSON.parse(data.payload);
                       if (remoteState && Array.isArray(remoteState.semesters)) {
-                        isApplyingRemote = true;
-                        state = remoteState;
-                        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
-                        renderAll();
-                        isApplyingRemote = false;
-                        updateCloudUi('synced', 'Tersinkron otomatis dari cloud');
+                        const activeTag = document.activeElement ? document.activeElement.tagName : '';
+                        if (['INPUT', 'TEXTAREA', 'SELECT'].includes(activeTag)) {
+                          pendingRemoteState = remoteState;
+                          return;
+                        }
+                        applyRemoteStateSafe(remoteState);
                       }
                     } catch (e) {
                       isApplyingRemote = false;
